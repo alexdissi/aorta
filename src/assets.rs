@@ -31,6 +31,8 @@ pub fn routes() -> Router<AppState> {
         .route("/mark.svg", asset!("mark.svg", "image/svg+xml"))
         .route("/icon.png", asset!("icon.png", "image/png"))
         .route("/icon-512.png", asset!("icon-512.png", "image/png"))
+        .route("/icon-96.png", asset!("icon-96.png", "image/png"))
+        .route("/robots.txt", asset!("robots.txt", "text/plain; charset=utf-8"))
         .route("/apple-touch-icon.png", asset!("apple-touch-icon.png", "image/png"))
         .route("/site.webmanifest", asset!("site.webmanifest", "application/manifest+json"))
 }
@@ -45,7 +47,7 @@ pub async fn index() -> Response {
             (
                 header::CONTENT_SECURITY_POLICY,
                 HeaderValue::from_static(
-                    "default-src 'self'; img-src 'self' https://*.googleusercontent.com data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'",
+                    "default-src 'self'; img-src 'self' https://*.googleusercontent.com data:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'",
                 ),
             ),
         ],

@@ -1,7 +1,7 @@
 {
   "name": "Aorta",
   "short_name": "Aorta",
-  "description": "Tes données Google Health, lisibles par Claude.",
+  "description": "Your Google Health data, readable by Claude.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0b0b0e",
