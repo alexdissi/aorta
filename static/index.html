@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Aorta</title>
+<meta name="description" content="Tes données Google Health, lisibles par Claude.">
+<meta name="theme-color" content="#0b0b0e">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<style>
+:root{--bg:#0b0b0e;--panel:#131317;--line:#24242b;--ink:#ededf2;--muted:#8d8e9a;--accent:#ff4f6d;--accent2:#ff9a6b;--ok:#3ddc97;--danger:#ff5a5a;
+--sans:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color-scheme:dark}
+*{box-sizing:border-box}html,body{margin:0}body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans);-webkit-font-smoothing:antialiased;min-height:100vh;
+background-image:radial-gradient(600px 300px at 50% -80px,rgba(255,79,109,.13),transparent 70%)}
+main{max-width:560px;margin:0 auto;padding:56px max(16px,env(safe-area-inset-right)) 64px max(16px,env(safe-area-inset-left));display:grid;gap:20px}
+.brand{display:flex;align-items:center;gap:12px}.brand img{width:36px;height:36px}.brand b{font-size:22px;letter-spacing:-.04em;font-weight:650}
+.brand .who{margin-left:auto;display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px}.who img{width:26px;height:26px;border-radius:50%}
+h1{font-size:30px;line-height:1.1;letter-spacing:-.035em;margin:18px 0 0;font-weight:650;text-wrap:balance}
+p{margin:0;color:var(--muted)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;display:grid;gap:14px}
+.card h2{margin:0;font-size:15px;font-weight:600;letter-spacing:-.01em}
+button,.btn{font:inherit;font-weight:560;border:0;border-radius:12px;padding:11px 16px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:10px;text-decoration:none;transition:transform .08s,opacity .15s}
+button:active{transform:scale(.98)}button:disabled{opacity:.45;cursor:not-allowed}
+.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#170a0d}
+.google{background:#fff;color:#1f1f1f}.ghost{background:transparent;color:var(--muted);border:1px solid var(--line)}.ghost:hover{color:var(--ink)}
+.danger{background:transparent;color:var(--danger);border:1px solid #3a2226;padding:7px 11px;font-size:13px}
+:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+input{font:inherit;background:var(--bg);border:1px solid var(--line);color:var(--ink);border-radius:12px;padding:11px 13px;width:100%}
+.row{display:flex;gap:10px;align-items:center}.row>input{flex:1;min-width:0}
+.secret{font:13px/1.45 var(--mono);background:var(--bg);border:1px dashed #4a2a32;border-radius:12px;padding:12px;word-break:break-all;color:#ffd2c2}
+.note{font-size:13px;color:var(--muted)}.note b{color:var(--ink);font-weight:560}
+.err{background:#2a1417;border:1px solid #4a2226;color:#ffb4b4;border-radius:12px;padding:11px 13px;font-size:14px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}.tabs button{padding:6px 11px;font-size:13px;background:transparent;border:1px solid var(--line);color:var(--muted)}
+.tabs button[aria-selected=true]{color:var(--ink);border-color:#5a3540;background:#1d1418}
+ol{margin:0;padding-left:20px;color:var(--muted);font-size:14px;display:grid;gap:4px}code{font:13px var(--mono);color:var(--ink)}
+.list{display:grid;gap:2px}.item{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.item:first-child{border-top:0}
+.item .meta{flex:1;min-width:0}.item .meta b{display:block;font-weight:560;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .meta span{font:12px var(--mono);color:var(--muted)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px rgba(61,220,151,.15);flex:none}
+.empty{color:var(--muted);font-size:14px}
+footer{text-align:center;font-size:12px;color:#5d5e69}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:no-preference){.fade{animation:f .35s ease both}@keyframes f{from{opacity:0;transform:translateY(4px)}}}
+</style>
+</head>
+<body>
+<main>
+  <div class="brand"><img src="/icon.svg" alt=""><b>aorta</b><div class="who" id="who" hidden></div></div>
+
+  <div id="error" class="err" hidden></div>
+
+  <section id="out" hidden class="fade">
+    <h1>Tes données Google Health, lisibles par Claude.</h1>
+    <p style="margin-top:10px">Connecte ton compte Google une fois, puis donne à Claude un lien MCP privé. Lecture seule : sommeil, récupération, cœur, activité.</p>
+    <div class="card" style="margin-top:22px">
+      <button class="google" id="signin">
+        <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>
+        Continuer avec Google
+      </button>
+      <p class="note" id="notconfigured" hidden><b>Google n'est pas configuré.</b> Renseigne <code>GOOGLE_CLIENT_ID</code> et <code>GOOGLE_CLIENT_SECRET</code>, et ajoute <code id="redirect"></code> aux URI de redirection du client OAuth.</p>
+      <button class="ghost" id="demo" hidden>Essayer avec des données d'exemple</button>
+    </div>
+  </section>
+
+  <section id="in" hidden class="fade" style="display:grid;gap:20px">
+    <div class="card">
+      <h2>Nouveau lien MCP</h2>
+      <p class="note">Chaque lien donne à Claude un accès en lecture seule à tes données. Crée un lien par appareil ou par app, pour pouvoir les révoquer séparément.</p>
+      <form class="row" id="mint">
+        <input id="label" maxlength="60" placeholder="Nom du lien (ex. claude.ai, MacBook)" autocomplete="off">
+        <button class="primary" type="submit">Générer</button>
+      </form>
+
+      <div id="fresh" hidden style="display:grid;gap:12px">
+        <div class="secret" id="url"></div>
+        <div class="row"><button class="primary" id="copy" type="button" style="flex:1">Copier le lien</button></div>
+        <p class="note"><b>Affiché une seule fois.</b> Garde-le comme un mot de passe : quiconque l'a peut lire tes données santé jusqu'à ce que tu le révoques.</p>
+        <div class="tabs" role="tablist">
+          <button role="tab" aria-selected="true" data-tab="web">claude.ai</button>
+          <button role="tab" aria-selected="false" data-tab="code">Claude Code</button>
+          <button role="tab" aria-selected="false" data-tab="desktop">Claude Desktop</button>
+        </div>
+        <ol data-panel="web"><li>Ouvre <b>Paramètres → Connecteurs</b>.</li><li><b>Ajouter un connecteur personnalisé</b>, nomme-le « Aorta ».</li><li>Colle le lien comme URL du serveur MCP.</li></ol>
+        <ol data-panel="code" hidden><li>Dans un terminal :</li><li><code id="cli"></code></li></ol>
+        <ol data-panel="desktop" hidden><li>Les connecteurs ajoutés sur claude.ai apparaissent aussi dans Claude Desktop.</li><li>Sinon : <b>Paramètres → Connecteurs → Ajouter</b> et colle le lien.</li></ol>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Liens actifs</h2>
+      <div class="list" id="tokens"></div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="justify-content:space-between;flex-wrap:wrap">
+        <p class="note" id="outnote">Se déconnecter révoque l'accès Google et tous les liens MCP.</p>
+        <button class="ghost" id="signout">Se déconnecter</button>
+      </div>
+    </div>
+  </section>
+
+  <footer>Aorta · données lues depuis Google Health, jamais revendues ni partagées</footer>
+</main>
+<script>
+const $ = (s) => document.querySelector(s);
+const api = async (path, opts = {}) => {
+  const r = await fetch(path, { credentials: "same-origin", headers: { "content-type": "application/json" }, ...opts });
+  const body = r.status === 204 ? null : await r.json().catch(() => null);
+  if (!r.ok) throw new Error(body?.error || `Erreur ${r.status}`);
+  return body;
+};
+const showError = (m) => { const e = $("#error"); e.textContent = m; e.hidden = !m; };
+const when = (iso) => iso ? new Date(iso).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "jamais";
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+const params = new URLSearchParams(location.search);
+if (params.get("error")) { showError(params.get("error")); history.replaceState(null, "", "/"); }
+
+async function boot() {
+  const s = await api("/api/auth/session");
+  if (!s.signedIn) {
+    $("#out").hidden = false;
+    $("#signin").disabled = !s.configured;
+    $("#notconfigured").hidden = s.configured;
+    $("#redirect").textContent = `${s.appUrl}/api/auth/callback`;
+    $("#demo").hidden = !s.demoAvailable;
+    return;
+  }
+  $("#in").hidden = false;
+  const name = s.profile?.givenName || s.profile?.name || s.profile?.email || "";
+  $("#who").innerHTML = (s.profile?.pictureURL ? `<img src="${esc(s.profile.pictureURL)}" alt="" referrerpolicy="no-referrer">` : "") + esc(name) + (s.demo ? " · démo" : "");
+  $("#who").hidden = false;
+  if (s.demo) $("#outnote").textContent = "Session de démonstration : les données sont générées.";
+  await loadTokens();
+}
+
+async function loadTokens() {
+  const { tokens } = await api("/api/auth/mcp-token");
+  const box = $("#tokens");
+  if (!tokens.length) { box.innerHTML = `<p class="empty">Aucun lien pour l'instant. Génères-en un ci-dessus.</p>`; return; }
+  box.innerHTML = tokens.map((t) => `
+    <div class="item" data-id="${t.id}">
+      <span class="dot" title="Actif"></span>
+      <div class="meta"><b>${esc(t.label || "Sans nom")}</b><span>${esc(t.preview)} · créé ${when(t.createdAt)} · utilisé ${when(t.lastUsedAt)}</span></div>
+      <button class="danger" data-revoke>Révoquer</button>
+    </div>`).join("");
+}
+
+$("#tokens").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-revoke]"); if (!b) return;
+  const id = b.closest(".item").dataset.id;
+  if (b.dataset.armed !== "1") { b.dataset.armed = "1"; b.textContent = "Confirmer"; setTimeout(() => { if (b.isConnected) { b.dataset.armed = ""; b.textContent = "Révoquer"; } }, 4000); return; }
+  b.disabled = true;
+  try { await api(`/api/auth/mcp-token?id=${encodeURIComponent(id)}`, { method: "DELETE" }); await loadTokens(); }
+  catch (err) { showError(err.message); b.disabled = false; }
+});
+
+$("#mint").addEventListener("submit", async (e) => {
+  e.preventDefault(); showError("");
+  const btn = e.submitter; btn.disabled = true;
+  try {
+    const r = await api("/api/auth/mcp-token", { method: "POST", body: JSON.stringify({ label: $("#label").value }) });
+    $("#url").textContent = r.url;
+    $("#cli").textContent = `claude mcp add --transport http aorta "${r.url}"`;
+    $("#fresh").hidden = false; $("#label").value = "";
+    await loadTokens();
+  } catch (err) { showError(err.message); }
+  btn.disabled = false;
+});
+
+$("#copy").addEventListener("click", async () => {
+  const text = $("#url").textContent;
+  try { await navigator.clipboard.writeText(text); $("#copy").textContent = "Copié ✓"; }
+  catch { getSelection().selectAllChildren($("#url")); $("#copy").textContent = "Sélectionné, fais ⌘C"; }
+  setTimeout(() => ($("#copy").textContent = "Copier le lien"), 2200);
+});
+
+document.querySelectorAll("[data-tab]").forEach((t) => t.addEventListener("click", () => {
+  document.querySelectorAll("[data-tab]").forEach((x) => x.setAttribute("aria-selected", x === t));
+  document.querySelectorAll("[data-panel]").forEach((p) => (p.hidden = p.dataset.panel !== t.dataset.tab));
+}));
+
+$("#signin").addEventListener("click", () => (location.href = "/api/auth/google"));
+$("#demo").addEventListener("click", async () => { try { await api("/api/auth/demo", { method: "POST" }); location.reload(); } catch (err) { showError(err.message); } });
+
+const out = $("#signout");
+out.addEventListener("click", async () => {
+  if (out.dataset.armed !== "1") { out.dataset.armed = "1"; out.textContent = "Confirmer la déconnexion"; setTimeout(() => { out.dataset.armed = ""; out.textContent = "Se déconnecter"; }, 4000); return; }
+  await api("/api/auth/signout", { method: "POST" }).catch(() => {});
+  location.href = "/";
+});
+
+boot().catch((e) => showError(e.message));
+</script>
+</body>
+</html>
