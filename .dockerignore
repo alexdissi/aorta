@@ -1,4 +1,7 @@
 target/
 .env
+.deploy.env
 data/
 .git/
+._*
+**/._*
