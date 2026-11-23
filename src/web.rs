@@ -19,7 +19,8 @@ use crate::google::client::{filter_for, ErrorKind, GoogleHealthClient, HealthErr
 use crate::google::dto::TimeFilter;
 use crate::health::models::HealthSnapshot;
 use crate::health::time::{add_days, clamp, start_of_day};
-use crate::mcp::{self, ToolCache};
+use crate::cache::SnapCache;
+use crate::mcp;
 use crate::store::{self, Session};
 use crate::{assets, config, crypto, google, health, oauth};
 
@@ -33,7 +34,7 @@ const COOKIE_MAX_AGE_DAYS: i64 = 400;
 pub struct AppState(Arc<Inner>);
 pub struct Inner {
     pub db: PgPool,
-    pub tool_cache: ToolCache,
+    pub snap_cache: SnapCache,
 }
 impl std::ops::Deref for AppState {
     type Target = Inner;
@@ -43,7 +44,7 @@ impl std::ops::Deref for AppState {
 }
 
 pub fn router(db: PgPool) -> Router {
-    let state = AppState(Arc::new(Inner { db, tool_cache: ToolCache::new() }));
+    let state = AppState(Arc::new(Inner { db, snap_cache: SnapCache::default() }));
     Router::new()
         .route("/", get(assets::index))
         .route("/login", get(assets::index))
@@ -61,6 +62,7 @@ pub fn router(db: PgPool) -> Router {
         .route("/api/health/diagnostics", post(diagnostics))
         .route("/api/mcp", post(mcp_post).get(mcp_get).delete(|| async { StatusCode::OK }))
         .merge(assets::routes())
+        .layer(tower_http::compression::CompressionLayer::new())
         .with_state(state)
 }
 
@@ -147,6 +149,7 @@ pub async fn snapshot_for(state: &AppState, session: &Session, days: i64) -> Res
     let Some(token) = token else {
         // The grant is unrecoverable, and so is everything minted against it.
         let _ = store::forget_google_account(&state.db, session.user_id).await;
+        state.snap_cache.forget(session.user_id);
         return Err((StatusCode::UNAUTHORIZED, EXPIRED.into()));
     };
     match google::sync::synchronize(&token, days).await {
@@ -156,6 +159,7 @@ pub async fn snapshot_for(state: &AppState, session: &Session, days: i64) -> Res
         }
         Err(HealthError { kind: ErrorKind::Unauthorized, message, .. }) => {
             let _ = store::forget_google_account(&state.db, session.user_id).await;
+            state.snap_cache.forget(session.user_id);
             Err((StatusCode::UNAUTHORIZED, message))
         }
         Err(e) => Err((StatusCode::BAD_GATEWAY, e.message)),
@@ -247,6 +251,7 @@ async fn auth_signout(State(st): State<AppState>, jar: CookieJar) -> Response {
             if let Err(e) = store::forget_google_account(&st.db, s.user_id).await {
                 return internal(e);
             }
+            st.snap_cache.forget(s.user_id);
         }
     }
     if let Some(t) = jar.get(SESSION_COOKIE) {
@@ -321,32 +326,54 @@ async fn tokens_revoke(State(st): State<AppState>, jar: CookieJar, Query(q): Que
 async fn profile_get(State(st): State<AppState>, jar: CookieJar) -> Response {
     let s = signed_in!(st, jar);
     if s.demo {
-        return ok_json(json!({ "birthDate": null, "demo": true }));
+        return ok_json(json!({ "birthDate": null, "sex": null, "demo": true }));
     }
-    match store::birth_date(&st.db, s.user_id).await {
-        Ok(d) => ok_json(json!({ "birthDate": d, "demo": false })),
-        Err(e) => internal(e),
+    match (store::birth_date(&st.db, s.user_id).await, store::sex(&st.db, s.user_id).await) {
+        (Ok(d), Ok(sex)) => ok_json(json!({ "birthDate": d, "sex": sex, "demo": false })),
+        (Err(e), _) | (_, Err(e)) => internal(e),
     }
 }
 
 async fn profile_patch(State(st): State<AppState>, jar: CookieJar, body: Bytes) -> Response {
     let s = signed_in!(st, jar);
-    let raw = serde_json::from_slice::<Value>(&body).ok().and_then(|v| v.get("birthDate").cloned());
-    let parsed: Option<Option<NaiveDate>> = match raw {
+    let body = serde_json::from_slice::<Value>(&body).unwrap_or(Value::Null);
+    // Each field is optional: only what is sent is changed.
+    let birth = match body.get("birthDate") {
+        None => None,
         Some(Value::Null) => Some(None),
-        Some(Value::String(d)) => NaiveDate::parse_from_str(&d, "%Y-%m-%d")
+        Some(Value::String(d)) => match NaiveDate::parse_from_str(d, "%Y-%m-%d")
             .ok()
-            .filter(|p| p.format("%Y-%m-%d").to_string() == d && *p <= Utc::now().date_naive())
-            .map(Some),
-        _ => None,
+            .filter(|p| p.format("%Y-%m-%d").to_string() == *d && *p <= Utc::now().date_naive())
+        {
+            Some(p) => Some(Some(p)),
+            None => return err(StatusCode::BAD_REQUEST, "birthDate must be YYYY-MM-DD in the past, or null."),
+        },
+        _ => return err(StatusCode::BAD_REQUEST, "birthDate must be YYYY-MM-DD in the past, or null."),
     };
-    let Some(birth) = parsed else { return err(StatusCode::BAD_REQUEST, "birthDate must be YYYY-MM-DD in the past, or null.") };
+    let sex = match body.get("sex") {
+        None => None,
+        Some(Value::Null) => Some(None),
+        Some(Value::String(v)) if v == "male" || v == "female" => Some(Some(v.clone())),
+        _ => return err(StatusCode::BAD_REQUEST, "sex must be \"male\", \"female\" or null."),
+    };
     if !s.demo {
-        if let Err(e) = store::set_birth_date(&st.db, s.user_id, birth).await {
-            return internal(e);
+        if let Some(b) = birth {
+            if let Err(e) = store::set_birth_date(&st.db, s.user_id, b).await {
+                return internal(e);
+            }
+        }
+        if let Some(x) = &sex {
+            if let Err(e) = store::set_sex(&st.db, s.user_id, x.as_deref()).await {
+                return internal(e);
+            }
         }
     }
-    ok_json(json!({ "birthDate": birth.map(|d| d.format("%Y-%m-%d").to_string()), "demo": s.demo }))
+    let (b, x) = if s.demo {
+        (None, None)
+    } else {
+        (store::birth_date(&st.db, s.user_id).await.ok().flatten(), store::sex(&st.db, s.user_id).await.ok().flatten())
+    };
+    ok_json(json!({ "birthDate": b, "sex": x, "demo": s.demo }))
 }
 
 // MARK: - Health API
@@ -442,6 +469,10 @@ async fn diagnostics(State(st): State<AppState>, jar: CookieJar) -> Response {
         }
     }
     results.push(client.probe("exercise — one complete data point", "dataTypes/exercise/dataPoints", &[("pageSize", "1".into())], 12_000).await);
+    // Aorta Age inputs: one full point each, to confirm field names.
+    for t in ["daily-vo2-max", "vo2-max", "run-vo2-max", "weight", "body-fat"] {
+        results.push(client.probe(&format!("{t} — one complete data point"), &format!("dataTypes/{t}/dataPoints"), &[("pageSize", "2".into())], 3_000).await);
+    }
     for candidate in ["location", "location-sample", "exercise-route", "gps"] {
         results.push(
             client

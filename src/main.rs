@@ -1,6 +1,7 @@
 //! Aorta — Google Health → MCP. Sign in with Google once, hand Claude a link.
 
 mod assets;
+mod cache;
 mod config;
 mod crypto;
 mod google;

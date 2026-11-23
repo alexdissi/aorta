@@ -68,6 +68,8 @@ pub fn generate(days: i64, now: DateTime<Utc>) -> HealthSnapshot {
             respiratory_rate: Some(resp),
             skin_temperature_celsius: Some(skin),
             skin_temperature_baseline_celsius: Some(34.0),
+            moderate_zone_minutes: None,
+            vigorous_zone_minutes: None,
             updated_at: now,
         });
         nights.push(night(day, &mut g));
@@ -90,6 +92,34 @@ pub fn generate(days: i64, now: DateTime<Utc>) -> HealthSnapshot {
         partial_failures: vec![],
         synced_at: now,
         demo: true,
+        vo2_max: vec![],
+        body: vec![],
+    }
+    .with_extras(days, now)
+}
+
+impl HealthSnapshot {
+    /// Zone split, VO₂ max and scale readings for the demo, from their own
+    /// seed so the Lumen-identical sequence above is not disturbed.
+    fn with_extras(mut self, days: i64, now: DateTime<Utc>) -> Self {
+        let mut g = Gen::new(7);
+        for s in self.summaries.iter_mut() {
+            let vigorous = (s.active_zone_minutes * g.double(0.08, 0.22)).round();
+            s.vigorous_zone_minutes = Some(vigorous);
+            s.moderate_zone_minutes = Some((s.active_zone_minutes - 2.0 * vigorous).max(0.0));
+        }
+        let today = start_of_day(now);
+        for offset in 0..days {
+            self.vo2_max.push(DatedValue { date: add_days(today, -offset), value: (g.double(44.5, 47.5) * 10.0).round() / 10.0 });
+            if offset % 4 == 0 {
+                self.body.push(BodySample {
+                    time: add_days(today, -offset) + Duration::hours(7),
+                    weight_kg: Some((g.double(75.2, 76.8) * 10.0).round() / 10.0),
+                    body_fat_percent: Some((g.double(16.0, 18.5) * 10.0).round() / 10.0),
+                });
+            }
+        }
+        self
     }
 }
 

@@ -39,6 +39,12 @@ pub struct DailySummary {
     pub skin_temperature_celsius: Option<f64>,
     #[serde(with = "num::opt")]
     pub skin_temperature_baseline_celsius: Option<f64>,
+    /// Minutes in the fat-burn zone (≈ HR zones 1-3), counted once.
+    #[serde(default, with = "num::opt", skip_serializing_if = "Option::is_none")]
+    pub moderate_zone_minutes: Option<f64>,
+    /// Minutes in cardio + peak (≈ HR zones 4-5), counted once.
+    #[serde(default, with = "num::opt", skip_serializing_if = "Option::is_none")]
+    pub vigorous_zone_minutes: Option<f64>,
     #[serde(with = "jsdate")]
     pub updated_at: DateTime<Utc>,
 }
@@ -217,6 +223,28 @@ pub struct PairedDevice {
     pub device_type: Option<String>,
 }
 
+/// A dated reading: daily VO₂ max (ml/kg/min).
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DatedValue {
+    #[serde(with = "jsdate")]
+    pub date: DateTime<Utc>,
+    #[serde(with = "num")]
+    pub value: f64,
+}
+
+/// A body composition reading from a smart scale.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BodySample {
+    #[serde(with = "jsdate")]
+    pub time: DateTime<Utc>,
+    #[serde(default, with = "num::opt")]
+    pub weight_kg: Option<f64>,
+    #[serde(default, with = "num::opt")]
+    pub body_fat_percent: Option<f64>,
+}
+
 /// One sync, exactly as it goes over the wire and into the cache.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -231,4 +259,10 @@ pub struct HealthSnapshot {
     #[serde(with = "jsdate")]
     pub synced_at: DateTime<Utc>,
     pub demo: bool,
+    /// Daily VO₂ max estimates, newest first. Absent from older caches.
+    #[serde(default)]
+    pub vo2_max: Vec<DatedValue>,
+    /// Weight / body-fat readings, newest first.
+    #[serde(default)]
+    pub body: Vec<BodySample>,
 }

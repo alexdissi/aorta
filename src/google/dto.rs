@@ -373,14 +373,27 @@ pub const STEPS_ROLLUP: RollupType<f64> =
     RollupType { path: "steps", max_chunk_days: 14, decode: |v| Some(num(v.get("countSum")).unwrap_or(0.0)) };
 pub const DISTANCE_ROLLUP: RollupType<f64> =
     RollupType { path: "distance", max_chunk_days: 14, decode: |v| Some(num(v.get("millimetersSum")).unwrap_or(0.0) / 1000.0) };
-pub const AZM_ROLLUP: RollupType<f64> = RollupType {
+#[derive(Clone, Debug)]
+pub struct ZoneSplit {
+    pub fat_burn: f64,
+    pub vigorous: f64,
+}
+
+impl ZoneSplit {
+    /// Google's own scoring: cardio and peak count double.
+    pub fn azm(&self) -> f64 {
+        self.fat_burn + 2.0 * self.vigorous
+    }
+}
+
+pub const AZM_ROLLUP: RollupType<ZoneSplit> = RollupType {
     path: "active-zone-minutes",
     max_chunk_days: 14,
     decode: |v| {
-        Some(
-            num(v.get("sumInFatBurnHeartZone")).unwrap_or(0.0)
-                + 2.0 * (num(v.get("sumInCardioHeartZone")).unwrap_or(0.0) + num(v.get("sumInPeakHeartZone")).unwrap_or(0.0)),
-        )
+        Some(ZoneSplit {
+            fat_burn: num(v.get("sumInFatBurnHeartZone")).unwrap_or(0.0),
+            vigorous: num(v.get("sumInCardioHeartZone")).unwrap_or(0.0) + num(v.get("sumInPeakHeartZone")).unwrap_or(0.0),
+        })
     },
 };
 pub const ACTIVE_ENERGY_ROLLUP: RollupType<f64> =
@@ -423,3 +436,48 @@ pub fn decode_paired_devices(body: &Json) -> Vec<crate::health::models::PairedDe
         })
         .collect()
 }
+
+// MARK: - Fitness and body composition (no documented list filter: paged newest-first)
+
+/// A reading on a calendar day or at an instant, resolved to an instant.
+#[derive(Clone, Debug)]
+pub struct TimedValue {
+    pub time: DateTime<Utc>,
+    pub value: f64,
+}
+
+fn sample_time(v: &Json) -> Option<DateTime<Utc>> {
+    date(obj(v.get("sampleTime")).and_then(|t| t.get("physicalTime")))
+}
+
+pub const DAILY_VO2_MAX: PayloadType<TimedValue> = PayloadType {
+    path: "daily-vo2-max",
+    time_filter: TimeFilter::Unsupported,
+    decode: |v| {
+        let day = calendar_date(v.get("date"))?;
+        let value = num(pick(v, &["vo2Max", "vo2MaxMlPerKgPerMin", "value"]))?;
+        Some(TimedValue { time: resolve_calendar_date(day), value })
+    },
+};
+
+pub const VO2_MAX: PayloadType<TimedValue> = PayloadType {
+    path: "vo2-max",
+    time_filter: TimeFilter::Unsupported,
+    decode: |v| Some(TimedValue { time: sample_time(v)?, value: num(pick(v, &["vo2Max", "vo2MaxMlPerKgPerMin", "value"]))? }),
+};
+
+pub const WEIGHT: PayloadType<TimedValue> = PayloadType {
+    path: "weight",
+    time_filter: TimeFilter::Unsupported,
+    // Kilograms. The API reports grams.
+    decode: |v| {
+        let kg = num(pick(v, &["weightGrams", "grams"])).map(|g| g / 1000.0).or_else(|| num(pick(v, &["weightKilograms", "kilograms"])))?;
+        Some(TimedValue { time: sample_time(v)?, value: kg })
+    },
+};
+
+pub const BODY_FAT: PayloadType<TimedValue> = PayloadType {
+    path: "body-fat",
+    time_filter: TimeFilter::Unsupported,
+    decode: |v| Some(TimedValue { time: sample_time(v)?, value: num(pick(v, &["percentage", "percent", "bodyFatPercentage"]))? }),
+};

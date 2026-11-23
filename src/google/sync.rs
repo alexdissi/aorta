@@ -69,11 +69,13 @@ pub async fn synchronize(access_token: &str, days: i64) -> Result<HealthSnapshot
     let ctx = Ctx { client: &client, window, failures: Mutex::new(vec![]) };
     let daily_size = days.max(30) as u32;
 
+    let body_pages = (days as u32 / 100) + 1;
     let (
         (steps, distance, zone_minutes, active_energy, total_energy, heart_rate_daily),
         (resting, oxygen, variability, breathing, temperature),
         (nights, workouts),
         (heart_rate_today, steps_today, distance_today, zone_today, devices),
+        (daily_vo2, sample_vo2, weights, body_fat),
     ) = tokio::join!(
         async {
             tokio::join!(
@@ -96,7 +98,7 @@ pub async fn synchronize(access_token: &str, days: i64) -> Result<HealthSnapshot
         },
         async {
             tokio::join!(
-                ctx.optional("Sleep", client.list(&SLEEP, Some(window), 25, 4)),
+                ctx.optional("Sleep", client.list(&SLEEP, Some(window), 25, (days as u32 / 25) + 2)),
                 // No time filter is accepted: paged newest-first, trimmed below.
                 ctx.optional("Workouts", client.list(&EXERCISE, None, 50, 4)),
             )
@@ -110,6 +112,17 @@ pub async fn synchronize(access_token: &str, days: i64) -> Result<HealthSnapshot
                 ctx.optional("Today's zone minutes", client.list(&ACTIVE_ZONE_MINUTES, Some(today_window), 1_000, 10)),
                 // Decorative, and 403s even with every Health scope: never reported.
                 async { client.paired_devices().await.unwrap_or_default() },
+            )
+        },
+        async {
+            // Fitness and body composition feed Aorta Age. Many wearers have
+            // neither a cardio fitness score nor a smart scale, so a failure
+            // here is silent rather than a partial-failure note.
+            tokio::join!(
+                async { client.list(&DAILY_VO2_MAX, None, daily_size, 3).await.unwrap_or_default() },
+                async { client.list(&VO2_MAX, None, 200, 2).await.unwrap_or_default() },
+                async { client.list(&WEIGHT, None, 100, body_pages).await.unwrap_or_default() },
+                async { client.list(&BODY_FAT, None, 100, body_pages).await.unwrap_or_default() },
             )
         },
     );
@@ -141,14 +154,42 @@ pub async fn synchronize(access_token: &str, days: i64) -> Result<HealthSnapshot
         partial_failures: ctx.failures.into_inner().unwrap(),
         synced_at: Utc::now(),
         demo: false,
+        vo2_max: fold_vo2(daily_vo2, sample_vo2, window),
+        body: fold_body(weights, body_fat, window),
     })
+}
+
+/// Daily VO₂ max, falling back to raw estimates when there is no daily series.
+fn fold_vo2(daily: Vec<DataPoint<TimedValue>>, samples: Vec<DataPoint<TimedValue>>, window: Window) -> Vec<DatedValue> {
+    let source = if daily.is_empty() { samples } else { daily };
+    let mut by_day: BTreeMap<DateTime<Utc>, (f64, f64)> = BTreeMap::new();
+    for p in source.into_iter().filter(|p| p.value.time >= window.start && p.value.time < window.end) {
+        let e = by_day.entry(start_of_day(p.value.time)).or_insert((0.0, 0.0));
+        e.0 += p.value.value;
+        e.1 += 1.0;
+    }
+    by_day.into_iter().rev().map(|(date, (t, n))| DatedValue { date, value: t / n }).collect()
+}
+
+/// Weight and body fat paired by day (scales report both at one weigh-in).
+fn fold_body(weights: Vec<DataPoint<TimedValue>>, fat: Vec<DataPoint<TimedValue>>, window: Window) -> Vec<BodySample> {
+    let mut by_day: BTreeMap<DateTime<Utc>, BodySample> = BTreeMap::new();
+    for p in weights.into_iter().filter(|p| p.value.time >= window.start && p.value.time < window.end) {
+        let e = by_day.entry(start_of_day(p.value.time)).or_insert(BodySample { time: p.value.time, weight_kg: None, body_fat_percent: None });
+        e.weight_kg = Some(p.value.value);
+    }
+    for p in fat.into_iter().filter(|p| p.value.time >= window.start && p.value.time < window.end) {
+        let e = by_day.entry(start_of_day(p.value.time)).or_insert(BodySample { time: p.value.time, weight_kg: None, body_fat_percent: None });
+        e.body_fat_percent = Some(p.value.value);
+    }
+    by_day.into_values().rev().collect()
 }
 
 struct Fold {
     window: Window,
     steps: Vec<RollupPoint<f64>>,
     distance: Vec<RollupPoint<f64>>,
-    zone_minutes: Vec<RollupPoint<f64>>,
+    zone_minutes: Vec<RollupPoint<ZoneSplit>>,
     active_energy: Vec<RollupPoint<f64>>,
     total_energy: Vec<RollupPoint<f64>>,
     heart_rate_daily: Vec<RollupPoint<HeartRateRange>>,
@@ -178,6 +219,8 @@ struct Acc {
     resp: Option<f64>,
     skin: Option<f64>,
     skin_base: Option<f64>,
+    moderate: Option<f64>,
+    vigorous: Option<f64>,
 }
 
 fn round(v: Option<f64>) -> Option<f64> {
@@ -200,7 +243,11 @@ fn fold_summaries(i: Fold) -> Vec<DailySummary> {
         acc.entry(key(p.start)).or_default().distance = Some(p.value.unwrap_or(0.0));
     }
     for p in &i.zone_minutes {
-        acc.entry(key(p.start)).or_default().zone = Some(p.value.unwrap_or(0.0));
+        let e = acc.entry(key(p.start)).or_default();
+        let split = p.value.clone().unwrap_or(ZoneSplit { fat_burn: 0.0, vigorous: 0.0 });
+        e.zone = Some(split.azm());
+        e.moderate = Some(split.fat_burn);
+        e.vigorous = Some(split.vigorous);
     }
     for p in &i.active_energy {
         acc.entry(key(p.start)).or_default().active_energy = Some(p.value.unwrap_or(0.0));
@@ -269,6 +316,8 @@ fn fold_summaries(i: Fold) -> Vec<DailySummary> {
             respiratory_rate: a.resp,
             skin_temperature_celsius: a.skin,
             skin_temperature_baseline_celsius: a.skin_base,
+            moderate_zone_minutes: a.moderate,
+            vigorous_zone_minutes: a.vigorous,
             updated_at: now,
         })
         .collect()

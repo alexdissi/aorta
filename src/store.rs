@@ -100,7 +100,17 @@ pub async fn session_for_mcp_token(db: &PgPool, token: &str) -> anyhow::Result<O
         .await?;
     let Some(r) = row else { return Ok(None) };
     let id: Uuid = r.get("id");
-    let _ = sqlx::query("UPDATE mcp_tokens SET last_used_at = now() WHERE id = $1").bind(id).execute(db).await;
+    // Off the request path, and at most once a minute per token.
+    let pool = db.clone();
+    tokio::spawn(async move {
+        let _ = sqlx::query(
+            "UPDATE mcp_tokens SET last_used_at = now() WHERE id = $1 \
+             AND (last_used_at IS NULL OR last_used_at < now() - interval '1 minute')",
+        )
+        .bind(id)
+        .execute(&pool)
+        .await;
+    });
     load_user(db, r.get("user_id")).await
 }
 
@@ -270,6 +280,15 @@ pub async fn birth_date(db: &PgPool, user_id: Uuid) -> anyhow::Result<Option<Str
     let d: Option<chrono::NaiveDate> =
         sqlx::query_scalar("SELECT birth_date FROM users WHERE id = $1").bind(user_id).fetch_optional(db).await?.flatten();
     Ok(d.map(|d| d.format("%Y-%m-%d").to_string()))
+}
+
+pub async fn sex(db: &PgPool, user_id: Uuid) -> anyhow::Result<Option<String>> {
+    Ok(sqlx::query_scalar("SELECT sex FROM users WHERE id = $1").bind(user_id).fetch_optional(db).await?.flatten())
+}
+
+pub async fn set_sex(db: &PgPool, user_id: Uuid, sex: Option<&str>) -> anyhow::Result<()> {
+    sqlx::query("UPDATE users SET sex = $2, updated_at = now() WHERE id = $1").bind(user_id).bind(sex).execute(db).await?;
+    Ok(())
 }
 
 pub async fn set_birth_date(db: &PgPool, user_id: Uuid, d: Option<chrono::NaiveDate>) -> anyhow::Result<()> {

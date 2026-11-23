@@ -25,7 +25,7 @@ Sign in with Google once, hand Claude a private MCP link, ask it how you slept.
 
 Aorta is a small, self-hosted bridge between the **Google Health API** (Fitbit, Pixel Watch and other Google wearables) and **Claude**, over the **Model Context Protocol**.
 
-It is a Rust port of [Lumen](https://github.com/alexdissi/lumen)'s backend: the same Google Health client, the same data fold, the same scoring and the same five read-only MCP tools. The dashboard is gone; what remains is a one-page setup UI that does exactly two things: connect your Google account, and mint secure MCP links.
+It is a Rust port of [Lumen](https://github.com/alexdissi/lumen)'s backend: the same Google Health client, the same data fold, the same scoring and the same five read-only MCP tools, plus a WHOOP-style biological age. The dashboard is gone; what remains is a one-page setup UI that does exactly two things: connect your Google account, and mint secure MCP links.
 
 ```
 You ──▶ Aorta setup page ──▶ Google OAuth (PKCE) ──▶ encrypted grant in Postgres
@@ -40,7 +40,8 @@ Claude ──▶ /api/mcp?token=aor_… ──▶ Aorta ──▶ Google Health 
 | 🔌 **Remote MCP server** | Streamable HTTP (stateless JSON-RPC), protocol `2025-11-25` down to `2024-11-05`, with `serverInfo.icons`. Works with claude.ai, Claude Desktop and Claude Code. |
 | 🔐 **Secure by default** | OAuth 2.0 + PKCE, AES-256-GCM tokens at rest, HMAC-hashed sessions and MCP links, one-secret kill switch. |
 | 🔗 **Revocable links** | One link per device or app, shown once, revocable individually from the setup page. |
-| ⚡ **Fast and small** | Single static binary, ~60 MB distroless image, concurrent Google fetches with backoff, per-user snapshot cache. |
+| ⚡ **Fast and small** | Single static binary, ~35 MB distroless image, concurrent Google fetches with backoff, stale-while-revalidate snapshot cache with single-flight syncs, gzip/brotli responses. |
+| 🧬 **Aorta Age** | WHOOP-style biological age and Pace of Aging, with every contributor explained. |
 | 🪶 **Featherweight UI** | One HTML page, no framework, no build step, ~13 KB. |
 | 🌍 **Timezone-correct** | Days are cut at *your* midnight; every timestamp Claude sees is on your clock. |
 
@@ -60,7 +61,7 @@ Claude ──▶ /api/mcp?token=aor_… ──▶ Aorta ──▶ Google Health 
 **Prerequisites:** Docker with Compose v2, and a Google Cloud project (see [Google setup](#google-setup)).
 
 ```bash
-git clone <this-repo> aorta && cd aorta
+git clone https://github.com/alexdissi/aorta.git && cd aorta
 cp .env.example .env            # fill in the values below
 docker compose up -d --build
 open http://localhost:8080
@@ -119,7 +120,7 @@ https://<your-host>/api/mcp?token=aor_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 
 ## MCP tools
 
-All tools are read-only and accept `days` (integer, 7–90, default `30`).
+All tools are read-only. The first five accept `days` (integer, 7–90, default `30`).
 
 | Tool | Returns |
 |---|---|
@@ -128,6 +129,7 @@ All tools are read-only and accept `days` (integer, 7–90, default `30`).
 | `get_sleep_nights` | Every night: start/end, minutes asleep/awake, efficiency, sleep score, minutes per stage. |
 | `get_workouts` | Sessions: type, times, duration, distance, pace, average/max HR, energy, steps. |
 | `get_score_history` | Recovery, sleep and effort recomputed per day, comparable day to day. |
+| `get_biological_age` | **Aorta Age** — WHOOP-style biological age over 6 months from the nine WHOOP contributors (sleep duration & consistency, steps, HR zones 1-3 & 4-5, strength, VO₂ max, resting HR, lean mass), with Pace of Aging from the last 30 days. Takes `birthDate` / `sex` or reads them from the profile. |
 
 <details>
 <summary>Example: <code>get_health_summary</code></summary>
@@ -229,6 +231,15 @@ Data lives in `./data/postgres`. Back up that directory, or `pg_dump` the `aorta
 cargo build                       # or, without a local toolchain:
 docker run --rm -v "$PWD:/src" -w /src rust:1-slim-bookworm cargo build
 docker compose up -d --build      # full stack
+```
+
+### Deploying to a server
+
+`deploy.sh` cross-compiles the image on your machine for the server's CPU (BuildKit cache mounts keep rebuilds to seconds), ships it over SSH and restarts the container. The server never compiles.
+
+```bash
+printf 'DEPLOY_HOST=user@server\nDEPLOY_PORT=22\nDEPLOY_DIR=/srv/aorta\n' > .deploy.env
+./deploy.sh
 ```
 
 ## Acknowledgements

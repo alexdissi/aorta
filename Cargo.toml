@@ -24,6 +24,7 @@ sha2 = "0.10"
 sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "postgres", "uuid", "chrono", "json", "migrate", "macros"] }
 subtle = "2"
 time = "0.3"
+tower-http = { version = "0.6", features = ["compression-gzip", "compression-br"] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal", "sync", "time"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
@@ -31,6 +32,7 @@ url = "2"
 uuid = { version = "1", features = ["v4", "serde"] }
 
 [profile.release]
+# Thin LTO keeps most of the speed; parallel codegen keeps builds short.
 lto = "thin"
-codegen-units = 1
+codegen-units = 16
 strip = true
