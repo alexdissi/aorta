@@ -3,6 +3,7 @@ import { Picture } from "astro:assets"
 import { content, type Lang } from "../content"
 import Layout from "./Layout.astro"
 import Icon from "./Icon.astro"
+import Chat from "./Chat.astro"
 import hero from "../assets/photos/hero.jpg"
 import night from "../assets/photos/night.jpg"
 import valley from "../assets/photos/valley.jpg"
@@ -255,18 +256,9 @@ const privacyIcons = ["lock", "key", "unlink", "trash"] as const
             </span>
             <span class="inline-flex h-11 items-center gap-2.5 rounded-full border border-line bg-card pr-4 pl-3 text-[14px]"><img src="/logos/gemini.svg" alt="" width="20" height="20" />Gemini</span>
           </div>
+          <p class="mt-6 text-[13px] text-ink-3">{c.ai.tools}</p>
         </div>
-        <div data-reveal style="transition-delay:100ms" class="rounded-[26px] border border-line bg-card p-5 shadow-[0_24px_60px_rgb(27_23_20/8%)] sm:p-7">
-          <div class="flex justify-end">
-            <div class="max-w-[80%] rounded-[18px] rounded-br-[6px] bg-raised px-4 py-3 text-[15px]">{c.ai.question}</div>
-          </div>
-          <div class="mt-6 inline-flex items-center gap-2 rounded-[10px] border border-line bg-paper px-3 py-1.5 font-mono text-[12px] text-ink-2">
-            <span class="grid size-5 place-items-center rounded-[6px] bg-[#0b0b0e]"><img src="/mark.svg" alt="" width="13" height="13" /></span>
-            {c.ai.tool}
-          </div>
-          <p class="mt-4 text-[16px] leading-relaxed">{c.ai.answer}</p>
-          <p class="mt-6 border-line border-t pt-4 text-[13px] text-ink-3">{c.ai.tools}</p>
-        </div>
+        <Chat c={c.ai} />
       </div>
     </section>
 

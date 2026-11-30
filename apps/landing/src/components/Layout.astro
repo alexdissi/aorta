@@ -100,6 +100,13 @@ const canonical = new URL(lang === "fr" ? "/" : "/en/", Astro.site).toString()
         }),
       )
 
+      document.querySelectorAll<HTMLButtonElement>("[data-ai-tab]").forEach((b) =>
+        b.addEventListener("click", () => {
+          const chat = b.closest<HTMLElement>("[data-chat]")
+          if (chat && b.dataset.aiTab) chat.dataset.ai = b.dataset.aiTab
+        }),
+      )
+
       document.querySelectorAll<HTMLButtonElement>("[data-lang]").forEach((b) =>
         b.addEventListener("click", () => {
           const l = b.dataset.lang
