@@ -1,4 +1,4 @@
-apps/api/target
+apps/api-legacy/target
 apps/*/node_modules
 apps/*/dist
 apps/landing/.astro
