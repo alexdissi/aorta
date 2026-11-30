@@ -1,0 +1,62 @@
+---
+import "@fontsource-variable/geist"
+import "@fontsource-variable/geist-mono"
+import "@fontsource-variable/newsreader/opsz.css"
+import "@fontsource-variable/newsreader/opsz-italic.css"
+import "../../styles.css"
+
+interface Props {
+  title: string
+}
+
+const { title } = Astro.props
+---
+
+<!doctype html>
+<html lang="fr" class="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script is:inline>document.documentElement.classList.add("js")</script>
+    <style is:global>
+      .serif { font-family: "Newsreader Variable", Georgia, serif; font-optical-sizing: auto; }
+      .mono-label { font-family: "Geist Mono Variable", ui-monospace, monospace; letter-spacing: 0.04em; text-transform: uppercase; }
+      .glass { background: rgb(255 255 255 / 10%); border: 1px solid rgb(255 255 255 / 18%); backdrop-filter: blur(18px) saturate(1.2); -webkit-backdrop-filter: blur(18px) saturate(1.2); }
+      .glass-dark { background: rgb(14 15 16 / 45%); border: 1px solid rgb(255 255 255 / 12%); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
+      .caret::after { content: ""; display: inline-block; width: 1px; height: 1.1em; margin-left: 2px; vertical-align: -0.15em; background: currentColor; animation: blink 1s steps(1) infinite; }
+      @keyframes blink { 50% { opacity: 0; } }
+      details summary::-webkit-details-marker { display: none; }
+      details[open] .plus { transform: rotate(45deg); }
+    </style>
+  </head>
+  <body class="bg-[#0e0f10] font-sans text-[#f4f1ec] antialiased">
+    <slot />
+    <script>
+      const io = new IntersectionObserver((entries) => {
+        for (const e of entries) if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target) }
+      }, { rootMargin: "0px 0px -10% 0px" })
+      document.querySelectorAll("[data-reveal]").forEach((el) => io.observe(el))
+
+      const typed = document.querySelector<HTMLElement>("[data-typed]")
+      if (typed) {
+        const phrases = JSON.parse(typed.dataset.typed || "[]") as string[]
+        let p = 0, i = 0, deleting = false
+        const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches
+        const tick = () => {
+          const full = phrases[p]
+          if (reduce) { typed.textContent = full; return }
+          i += deleting ? -1 : 1
+          typed.textContent = full.slice(0, i)
+          let wait = deleting ? 28 : 55
+          if (!deleting && i === full.length) { deleting = true; wait = 1800 }
+          else if (deleting && i === 0) { deleting = false; p = (p + 1) % phrases.length; wait = 350 }
+          setTimeout(tick, wait)
+        }
+        tick()
+      }
+    </script>
+  </body>
+</html>

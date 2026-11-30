@@ -1,0 +1,223 @@
+---
+import { Picture } from "astro:assets"
+import Base from "../../components/v2/Base.astro"
+import Laurel from "../../components/v2/Laurel.astro"
+import Icon from "../../components/Icon.astro"
+import sky from "../../assets/v2/sky.jpg"
+import mist from "../../assets/v2/mist.jpg"
+import leaves from "../../assets/v2/leaves.jpg"
+import pines from "../../assets/v2/pines.jpg"
+import meadow from "../../assets/v2/meadow.jpg"
+import phone from "../../assets/photos/app-mobile-fr-dark.png"
+
+const fmt = ["avif", "webp"] as const
+const questions = ["Est-ce que j'ai bien dormi ?", "Je peux faire du fractionné aujourd'hui ?", "Pourquoi ma VFC baisse cette semaine ?", "À quelle heure je me couche ce soir ?"]
+const stats = [
+  { value: "22 748", label: "personnes ont validé le modèle derrière ton Aorta Age", cite: "Google Research, 2026", href: "https://arxiv.org/abs/2611.08568" },
+  { value: "60 000", label: "participants montrent que la régularité du sommeil compte plus que sa durée", cite: "SLEEP, 2024", href: "https://scholar.google.com/scholar?q=Sleep+regularity+is+a+stronger+predictor+of+mortality+risk+than+sleep+duration" },
+  { value: "8 000", label: "pas par jour, là où le bénéfice sur la mortalité commence à plafonner", cite: "The Lancet Public Health, 2022", href: "https://scholar.google.com/scholar?q=Daily+steps+and+all-cause+mortality+a+meta-analysis+of+15+international+cohorts" },
+]
+const faq = [
+  ["Quelles montres fonctionnent avec Aorta ?", "Toutes celles qui envoient leurs données à Google Health : Fitbit Air, les autres Fitbit et les Pixel Watch. Aorta lit en lecture seule le sommeil, la fréquence cardiaque, la VFC, la respiration, l'oxygène, la température, l'activité et les séances."],
+  ["Comment mon IA lit mes données ?", "Tu crées un lien privé dans tes réglages et tu l'ajoutes comme connecteur dans Claude, ChatGPT ou Gemini. Ton IA lit tes vraies données au moment où tu poses la question, et chaque lien se révoque en un clic."],
+  ["Mes données sont-elles vendues ?", "Non. Elles servent uniquement à calculer tes scores. Les accès Google sont chiffrés, et supprimer ton compte efface tout immédiatement."],
+  ["Combien d'historique je retrouve ?", "Six mois dès la connexion, puis Aorta synchronise toutes les 20 minutes. Ton historique continue de grandir au-delà de ce que Google garde."],
+  ["Aorta remplace-t-il un médecin ?", "Non. Les scores sont des estimations calculées par rapport à ta propre normale. Ils t'aident à décider de ta journée, pas à poser un diagnostic."],
+]
+const hypno = [3, 2, 2, 1, 1, 2, 3, 2, 1, 2, 2, 3, 3, 2, 1, 2, 3, 3, 4, 3]
+---
+
+<Base title="Aorta · Écoute ton corps">
+  <section class="relative isolate flex min-h-[100svh] flex-col overflow-hidden">
+    <Picture src={sky} formats={fmt} widths={[800, 1400, 2400]} sizes="100vw" alt="" loading="eager" fetchpriority="high" class="absolute inset-0 -z-20 size-full object-cover" />
+    <div class="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgb(10_20_40/35%)_0%,rgb(10_20_40/10%)_40%,rgb(14_15_16/40%)_75%,#0e0f10_100%)]"></div>
+
+    <header class="glass-dark mx-3 mt-3 flex h-16 items-center rounded-[14px] px-4 sm:mx-6 sm:mt-6 sm:px-5">
+      <a href="/v2" class="flex items-center gap-2.5">
+        <span class="grid size-8 place-items-center rounded-[9px] bg-[#0b0b0e]"><img src="/mark.svg" alt="" width="18" height="18" /></span>
+        <span class="font-semibold text-[16px] tracking-tight">Aorta</span>
+      </a>
+      <nav class="mx-auto hidden items-center gap-1.5 md:flex">
+        {["Produit", "Science", "Ton IA", "Questions"].map((l, i) => (
+          <a href={["#how", "#science", "#ai", "#faq"][i]} class="mono-label rounded-[8px] bg-white/8 px-3.5 py-2 text-[12px] text-white/85 transition-colors hover:bg-white/15 hover:text-white">{l}</a>
+        ))}
+      </nav>
+      <div class="ml-auto flex items-center gap-2 md:ml-0">
+        <a href="/v2/signup" class="mono-label hidden px-3 py-2 text-[12px] text-white/85 hover:text-white sm:block">Se connecter</a>
+        <a href="/v2/signup" class="mono-label inline-flex h-11 items-center gap-2 rounded-[10px] bg-white px-4 text-[12px] text-[#0e0f10] transition-colors hover:bg-[#ece8e1]">
+          Commencer <Icon name="arrow-right" size={14} />
+        </a>
+      </div>
+    </header>
+
+    <div class="flex flex-1 flex-col items-center justify-center px-5 pt-14 pb-20 text-center">
+      <span class="rise mono-label rounded-[7px] bg-[#cdeee6] px-2.5 py-1 text-[11.5px] text-[#0b4d40]">Pour Fitbit Air et Pixel Watch</span>
+      <h1 class="rise serif mt-7 text-[64px] leading-[0.95] tracking-[-0.02em] sm:text-[104px] lg:text-[128px]" style="animation-delay:80ms">
+        <em class="font-light">Écoute</em> ton corps.
+      </h1>
+      <p class="rise mt-7 max-w-[34rem] text-[17px] leading-relaxed" style="animation-delay:160ms">
+        <span class="font-medium">Aorta est ton coach santé personnel.</span>
+        <span class="block text-white/70">Récupération, sommeil, effort et âge santé, calculés sur tes données Google Health par rapport à ta propre normale.</span>
+      </p>
+      <a href="/v2/signup" class="rise mono-label mt-8 inline-flex h-12 items-center gap-2 rounded-[10px] bg-white px-5 text-[12.5px] text-[#0e0f10] transition-colors hover:bg-[#ece8e1]" style="animation-delay:240ms">
+        Commencer <Icon name="arrow-right" size={14} />
+      </a>
+
+      <div class="rise glass mt-12 flex h-[68px] w-full max-w-[600px] items-center rounded-full py-2 pr-2 pl-7 text-left shadow-[0_20px_60px_rgb(0_0_0/25%)]" style="animation-delay:340ms">
+        <span class="caret flex-1 truncate text-[17px] text-white/90" data-typed={JSON.stringify(questions)}>{questions[0]}</span>
+        <span class="grid size-[52px] place-items-center rounded-full bg-white/20 text-white"><Icon name="arrow-up-right" size={20} /></span>
+      </div>
+      <p class="rise mt-6 text-[15px] text-white/65" style="animation-delay:420ms">Mesure tout. Demande tout.</p>
+
+      <div class="rise mt-7 flex items-center gap-4 text-white/90 sm:gap-10" style="animation-delay:500ms">
+        {[["Google Research", "Aorta Age · 2026"], ["Claude · ChatGPT", "Gemini · MCP"]].map(([top, bottom]) => (
+          <div class="flex items-center gap-2">
+            <Laurel side="left" />
+            <div class="text-center leading-tight">
+              <div class="serif whitespace-nowrap text-[14px] sm:text-[17px]">{top}</div>
+              <div class="mono-label mt-1 whitespace-nowrap text-[9px] text-white/75 sm:text-[10.5px]">{bottom}</div>
+            </div>
+            <Laurel side="right" />
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section id="how" class="scroll-mt-6 px-3 pt-24 pb-28 sm:px-6">
+    <div data-reveal class="mx-auto max-w-[44rem] text-center">
+      <h2 class="serif text-[52px] leading-none tracking-[-0.02em] sm:text-[68px]"><em class="font-light">Comment</em> ça marche</h2>
+      <p class="mx-auto mt-5 max-w-[32rem] text-[15.5px] text-white/65 leading-relaxed">Connecte ton compte Google, Aorta remonte six mois d'historique puis lit ta journée chaque matin, toujours par rapport à toi.</p>
+      <a href="#science" class="mono-label mt-6 inline-flex h-10 items-center rounded-[8px] bg-white/10 px-4 text-[11.5px] text-white/85 hover:bg-white/15">Voir la science</a>
+    </div>
+
+    <div class="mx-auto mt-16 grid max-w-[1240px] gap-3 md:grid-cols-3">
+      <article data-reveal class="relative isolate flex min-h-[560px] flex-col justify-between overflow-hidden rounded-[18px] p-6">
+        <Picture src={mist} formats={fmt} widths={[500, 900]} sizes="(min-width: 768px) 33vw, 100vw" alt="" class="absolute inset-0 -z-20 size-full object-cover" />
+        <div class="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgb(0_0_0/10%),rgb(0_0_0/65%))]"></div>
+        <div class="glass-dark rounded-[14px] p-5">
+          <div class="mono-label text-[10.5px] text-white/60">Ta nuit</div>
+          <div class="mt-2 flex items-baseline gap-2"><span class="serif text-[40px] leading-none">7 h 21</span><span class="text-[13px] text-white/60">score 93</span></div>
+          <div class="mt-5 flex h-16 items-end gap-[3px]">
+            {hypno.map((v) => <span class="flex-1 rounded-[2px]" style={`height:${v * 22}%;background:${v >= 4 ? "#ffb38a" : v === 3 ? "#b49cff" : v === 2 ? "#8f9bff" : "#4f46e5"}`}></span>)}
+          </div>
+          <div class="mono-label mt-2 flex justify-between text-[10px] text-white/50"><span>22:43</span><span>3:00</span><span>7:05</span></div>
+        </div>
+        <div>
+          <h3 class="text-[17px] font-medium">Comprends tes nuits</h3>
+          <p class="mt-1.5 text-[14.5px] text-white/75 leading-relaxed">Phases comparées à ta plage sur 30 nuits, dette de sommeil, régularité et l'heure idéale pour te coucher ce soir.</p>
+        </div>
+      </article>
+
+      <article data-reveal class="relative isolate flex min-h-[560px] flex-col justify-between overflow-hidden rounded-[18px] p-6" style="transition-delay:90ms">
+        <Picture src={leaves} formats={fmt} widths={[500, 900]} sizes="(min-width: 768px) 33vw, 100vw" alt="" class="absolute inset-0 -z-20 size-full object-cover" />
+        <div class="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgb(0_0_0/15%),rgb(0_0_0/65%))]"></div>
+        <div class="glass-dark mt-16 rounded-[14px] p-5">
+          <div class="mono-label text-[10.5px] text-white/60">Recommandations du jour</div>
+          {[["Effort conseillé entre 40 et 65", true], ["Couche-toi vers 21:45", false], ["Rattrape 6 h 56 de dette", false]].map(([t, done]) => (
+            <div class="flex items-center gap-3 border-white/10 border-b py-3.5 text-[14px] last:border-0">
+              <span class={`grid size-5 shrink-0 place-items-center rounded-[6px] border ${done ? "border-transparent bg-[#4cc38a] text-[#0e0f10]" : "border-white/35"}`}>{done && <Icon name="check" size={13} />}</span>
+              {t}
+            </div>
+          ))}
+        </div>
+        <div>
+          <h3 class="text-[17px] font-medium">Décide de ta journée</h3>
+          <p class="mt-1.5 text-[14.5px] text-white/75 leading-relaxed">Ta récupération et ce qui l'explique : VFC, fréquence cardiaque au repos, respiration, oxygène et température face à ta normale.</p>
+        </div>
+      </article>
+
+      <article id="ai" data-reveal class="relative isolate flex min-h-[560px] scroll-mt-6 flex-col justify-between overflow-hidden rounded-[18px] p-6" style="transition-delay:180ms">
+        <Picture src={pines} formats={fmt} widths={[500, 900]} sizes="(min-width: 768px) 33vw, 100vw" alt="" class="absolute inset-0 -z-20 size-full object-cover" />
+        <div class="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgb(0_0_0/20%),rgb(0_0_0/70%))]"></div>
+        <div class="glass-dark rounded-[14px] p-4">
+          <div class="flex justify-end">
+            <div class="max-w-[85%] rounded-[12px] bg-[#0e0f10]/80 px-3.5 py-2.5 text-[13.5px]">Je peux courir demain matin ?</div>
+          </div>
+          <div class="mt-3 flex items-center gap-2 text-[12px] text-white/60">
+            <img src="/logos/claude.svg" alt="" width="14" height="14" />
+            <span class="mono-label text-[10px]">Aorta · get_health_summary</span>
+          </div>
+          <p class="mt-2 text-[13.5px] text-white/85 leading-relaxed">Oui, en douceur. Ta VFC remonte et ta récupération devrait passer au-dessus de 67 % si tu dors 8 h cette nuit.</p>
+          <div class="mt-4 flex h-11 items-center rounded-[10px] border border-white/12 bg-white/5 pr-1.5 pl-3.5 text-[13px] text-white/45">
+            <span class="flex-1">Pose une autre question…</span>
+            <span class="grid size-8 place-items-center rounded-full bg-white/15 text-white"><Icon name="arrow-up-right" size={15} /></span>
+          </div>
+        </div>
+        <div>
+          <h3 class="text-[17px] font-medium">Mesure tout. Demande tout.</h3>
+          <p class="mt-1.5 text-[14.5px] text-white/75 leading-relaxed">Un lien privé donne tes vraies données à Claude, ChatGPT ou Gemini, au moment où tu poses la question.</p>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section id="science" class="scroll-mt-6 px-3 pb-28 sm:px-6">
+    <div data-reveal class="mx-auto max-w-[44rem] text-center">
+      <h2 class="serif text-[48px] leading-none tracking-[-0.02em] sm:text-[64px]"><em class="font-light">Pourquoi</em> ta normale compte</h2>
+      <p class="mx-auto mt-5 max-w-[32rem] text-[15.5px] text-white/65">Chaque score d'Aorta s'appuie sur une recherche publiée, et se lit par rapport à toi, jamais à une moyenne.</p>
+    </div>
+    <div class="mx-auto mt-14 grid max-w-[1240px] gap-3 md:grid-cols-3">
+      {stats.map((s, i) => (
+        <a data-reveal href={s.href} target="_blank" rel="noreferrer" style={`transition-delay:${i * 80}ms`} class="group rounded-[16px] border border-white/8 bg-[linear-gradient(160deg,#1b1c1e,#141516)] p-7 transition-colors hover:border-white/15">
+          <div class="text-[40px] leading-none tracking-[-0.02em]">{s.value}</div>
+          <p class="mt-5 text-[14.5px] text-white/70 leading-relaxed">{s.label}</p>
+          <div class="mono-label mt-6 flex items-center gap-1.5 text-[10.5px] text-white/45 group-hover:text-white/75">{s.cite} <Icon name="arrow-up-right" size={12} /></div>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <section class="px-3 pb-28 sm:px-6">
+    <div data-reveal class="mx-auto grid max-w-[1240px] items-center gap-3 overflow-hidden rounded-[24px] bg-[#050506] md:grid-cols-2">
+      <div class="flex justify-center px-6 pt-14 md:pt-16">
+        <div class="w-[260px] overflow-hidden rounded-t-[40px] border-[7px] border-b-0 border-[#26262a] bg-[#26262a]">
+          <Picture src={phone} formats={fmt} widths={[520]} sizes="260px" alt="Aorta sur iPhone" class="block w-full rounded-t-[33px]" />
+        </div>
+      </div>
+      <div class="px-8 py-14 md:pr-16">
+        <h2 class="serif text-[48px] leading-[1.02] tracking-[-0.02em] sm:text-[56px]">Ton matin<br />en un regard.</h2>
+        <p class="mt-5 max-w-[28rem] text-[15.5px] text-white/70 leading-relaxed">Le verdict du jour d'abord, puis ce qui l'explique. Une synchro toutes les 20 minutes, sur ton téléphone comme sur ordinateur.</p>
+        <a href="/v2/signup" class="mono-label mt-8 inline-flex h-11 items-center gap-2 rounded-[10px] bg-[#cdeee6] px-5 text-[12px] text-[#0b4d40] transition-colors hover:bg-[#b9e6da]">Essayer Aorta <Icon name="arrow-right" size={14} /></a>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq" class="scroll-mt-6 px-3 pb-28 sm:px-6">
+    <div data-reveal class="mx-auto grid max-w-[1240px] gap-10 rounded-[24px] border border-white/6 bg-[#151617] p-8 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)] md:p-14">
+      <h2 class="serif text-[40px] leading-[1.05] tracking-[-0.02em] sm:text-[44px]"><em class="font-light">Réponses</em> à tes questions</h2>
+      <div class="space-y-2">
+        {faq.map(([q, a], i) => (
+          <details class="group rounded-[12px] bg-white/[0.045] px-5 py-4" open={i === 0}>
+            <summary class="flex cursor-pointer list-none items-center justify-between gap-4 text-[15px]">
+              {q}
+              <span class="plus text-[20px] leading-none text-white/50 transition-transform">+</span>
+            </summary>
+            <p class="mt-3 text-[14px] text-white/65 leading-relaxed">{a}</p>
+          </details>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="px-3 pb-3 sm:px-6 sm:pb-6">
+    <div class="relative isolate overflow-hidden rounded-[24px] px-6 pt-24 text-center">
+      <Picture src={meadow} formats={fmt} widths={[800, 1400, 2400]} sizes="100vw" alt="" class="absolute inset-0 -z-20 size-full object-cover" />
+      <div class="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgb(0_0_0/30%),rgb(0_0_0/10%)_55%,rgb(0_0_0/45%))]"></div>
+      <div data-reveal>
+        <span class="mono-label rounded-[7px] bg-[#cdeee6] px-2.5 py-1 text-[11px] text-[#0b4d40]">Six mois d'historique dès la connexion</span>
+        <h2 class="serif mt-6 text-[56px] leading-none tracking-[-0.02em] sm:text-[84px]"><em class="font-light">Commence</em> ce soir</h2>
+        <p class="mt-5 text-[16px] text-white/85">Connecte Google Health et lis ta première journée demain matin.</p>
+        <a href="/v2/signup" class="mono-label mt-7 inline-flex h-11 items-center gap-2 rounded-[10px] bg-white px-5 text-[12px] text-[#0e0f10] hover:bg-[#ece8e1]">Commencer <Icon name="arrow-right" size={14} /></a>
+      </div>
+      <div class="mx-auto mt-14 w-[240px] overflow-hidden rounded-t-[38px] border-[7px] border-b-0 border-[#1c1c20] bg-[#1c1c20] shadow-[0_-20px_60px_rgb(0_0_0/35%)]">
+        <Picture src={phone} formats={fmt} widths={[480]} sizes="240px" alt="" class="block h-[300px] w-full rounded-t-[31px] object-cover object-top" />
+      </div>
+    </div>
+  </section>
+
+  <footer class="mx-auto flex max-w-[1240px] flex-col gap-3 px-6 py-10 text-[13px] text-white/50 sm:flex-row sm:justify-between">
+    <span>Aorta · Pas un dispositif médical, les scores sont des estimations</span>
+    <span class="flex gap-5"><a href="/privacy" class="hover:text-white">Confidentialité</a><a href="/terms" class="hover:text-white">Conditions</a><a href="https://unsplash.com" class="hover:text-white">Photos Unsplash</a></span>
+  </footer>
+</Base>
