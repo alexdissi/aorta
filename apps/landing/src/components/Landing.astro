@@ -1,0 +1,327 @@
+---
+import { Picture } from "astro:assets"
+import { content, type Lang } from "../content"
+import Layout from "./Layout.astro"
+import Icon from "./Icon.astro"
+import hero from "../assets/photos/hero.jpg"
+import night from "../assets/photos/night.jpg"
+import valley from "../assets/photos/valley.jpg"
+import forest from "../assets/photos/forest.jpg"
+import sleep from "../assets/photos/sleep.jpg"
+import recovery from "../assets/photos/recovery.jpg"
+import activity from "../assets/photos/activity.jpg"
+import deskFrLight from "../assets/photos/app-desktop-fr-light.png"
+import deskFrDark from "../assets/photos/app-desktop-fr-dark.png"
+import deskEnLight from "../assets/photos/app-desktop-en-light.png"
+import deskEnDark from "../assets/photos/app-desktop-en-dark.png"
+import mobFrLight from "../assets/photos/app-mobile-fr-light.png"
+import mobFrDark from "../assets/photos/app-mobile-fr-dark.png"
+import mobEnLight from "../assets/photos/app-mobile-en-light.png"
+import mobEnDark from "../assets/photos/app-mobile-en-dark.png"
+
+interface Props {
+  lang: Lang
+  autoLang?: boolean
+}
+
+const { lang, autoLang } = Astro.props
+const c = content[lang]
+const photos = { sleep, recovery, activity, forest }
+const shots = {
+  fr: { desktop: [deskFrLight, deskFrDark], mobile: [mobFrLight, mobFrDark] },
+  en: { desktop: [deskEnLight, deskEnDark], mobile: [mobEnLight, mobEnDark] },
+}[lang]
+const fmt = ["avif", "webp"] as const
+const nav: [string, string][] = [
+  ["#approach", c.nav.how],
+  ["#science", c.nav.science],
+  ["#ai", c.nav.ai],
+  ["#privacy", c.nav.privacy],
+]
+const r = 29
+const circ = 2 * Math.PI * r
+const glass = "border border-white/25 bg-white/12 backdrop-blur-xl"
+const label = "inline-flex h-7 items-center rounded-full border border-line bg-card px-3 text-[12px] text-ink-2"
+const h2 = "font-medium text-[38px] leading-[1.05] tracking-[-0.03em] sm:text-[56px]"
+const googleButton =
+  "inline-flex h-12 items-center gap-2.5 rounded-full bg-white pr-5 pl-2 font-medium text-[15px] text-[#1b1714] shadow-[0_1px_2px_rgb(0_0_0/8%),0_8px_24px_rgb(0_0_0/10%)] transition-[transform,box-shadow] duration-200 ease-out hover:shadow-[0_1px_2px_rgb(0_0_0/8%),0_12px_32px_rgb(0_0_0/14%)] active:scale-[0.98]"
+const quote = lang === "fr" ? `« ${c.quote.text} »` : `“${c.quote.text}”`
+const privacyIcons = ["lock", "key", "unlink", "trash"] as const
+---
+
+<Layout lang={lang} autoLang={autoLang}>
+  <section class="p-2 sm:p-3">
+    <div class="relative isolate flex min-h-[100svh] flex-col overflow-hidden rounded-[22px] text-white sm:min-h-[calc(100svh-24px)] sm:rounded-[28px]">
+      <Picture
+        src={hero}
+        formats={fmt}
+        widths={[640, 1024, 1600, 2400]}
+        sizes="100vw"
+        alt=""
+        loading="eager"
+        fetchpriority="high"
+        class="settle absolute inset-0 -z-20 size-full object-cover object-[50%_70%]"
+      />
+      <div class="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgb(18_14_24/45%)_0%,rgb(18_14_24/10%)_45%,rgb(18_14_24/0%)_60%,rgb(18_14_24/45%)_100%)]"></div>
+
+      <header class="flex items-center gap-4 px-5 pt-5 sm:px-8 sm:pt-6">
+        <a href={lang === "fr" ? "/" : "/en/"} class="flex items-center gap-2.5">
+          <span class="grid size-9 place-items-center rounded-[11px] bg-[#0b0b0e]/80 backdrop-blur-md">
+            <img src="/mark.svg" alt="" width="20" height="20" />
+          </span>
+          <span class="font-semibold text-[17px] tracking-tight">Aorta</span>
+        </a>
+        <nav class={`mx-auto hidden h-11 items-center gap-1 rounded-full px-2 text-[14px] md:flex ${glass}`}>
+          {nav.map(([href, text]) => <a href={href} class="rounded-full px-4 py-2 text-white/90 transition-colors hover:bg-white/15 hover:text-white">{text}</a>)}
+        </nav>
+        <div class="ml-auto flex items-center gap-2 md:ml-0">
+          <div class={`hidden h-10 items-center rounded-full p-1 text-[12px] sm:flex ${glass}`} role="group" aria-label={c.nav.lang}>
+            {(["fr", "en"] as const).map((l) => (
+              <button type="button" data-lang={l} aria-pressed={lang === l} class={`h-8 rounded-full px-2.5 transition-colors hover:text-white ${lang === l ? "bg-white/20 text-white" : "text-white/75"}`}>{l.toUpperCase()}</button>
+            ))}
+          </div>
+          <button type="button" data-theme-toggle aria-label={c.nav.theme} title={c.nav.theme} class={`grid size-10 place-items-center rounded-full text-white transition-colors hover:bg-white/20 ${glass}`}>
+            <Icon name="sun" class="dark:hidden" /><Icon name="moon" class="hidden dark:block" />
+          </button>
+          <a href="/app" class="inline-flex h-10 items-center rounded-full bg-white px-4 font-medium text-[14px] text-[#1b1714] transition-colors hover:bg-[#f5f2ee]">{c.nav.open}</a>
+        </div>
+      </header>
+
+      <div class="flex flex-1 flex-col items-center px-5 pt-[12vh] text-center sm:pt-[13vh]">
+        <span class="rise inline-flex h-7 items-center rounded-full border border-white/25 bg-white/15 px-3 text-[12px] text-white backdrop-blur-md">
+          <span class="mr-2 grid size-4 place-items-center rounded-full bg-white"><img src="/logos/google.svg" alt="" width="11" height="11" /></span>
+          {c.hero.eyebrow}
+        </span>
+        <h1 class="rise mt-6 max-w-[13ch] text-balance font-medium text-[40px] leading-[1.02] tracking-[-0.035em] [text-shadow:0_2px_30px_rgb(0_0_0/18%)] sm:text-[72px] lg:text-[84px]" style="animation-delay:80ms">
+          {c.hero.title}
+        </h1>
+        <p class="rise mt-6 max-w-[34rem] text-[17px] text-white/85 leading-[1.55] sm:text-[19px]" style="animation-delay:160ms">{c.hero.sub}</p>
+        <div class="rise mt-9 flex flex-wrap items-center justify-center gap-3" style="animation-delay:240ms">
+          <a href="/app" class={googleButton}>
+            <span class="grid size-8 place-items-center rounded-full bg-[#f5f2ee]"><img src="/logos/google.svg" alt="" width="16" height="16" /></span>
+            {c.hero.primary}
+          </a>
+          <a href="#app" class="inline-flex h-12 items-center gap-2 rounded-full border border-white/30 bg-white/10 px-5 text-[15px] backdrop-blur-md transition-colors hover:bg-white/20">
+            {c.hero.secondary} <Icon name="arrow-right" size={16} />
+          </a>
+        </div>
+      </div>
+
+      <div class="relative flex items-end justify-between gap-6 px-5 pb-5 sm:px-8 sm:pb-8">
+        <div class={`hidden items-center gap-3 rounded-full py-2 pr-4 pl-2 text-[13px] lg:flex ${glass}`}>
+          <span class="flex -space-x-1.5">
+            {["claude", "openai-dark", "gemini"].map((l) => (
+              <span class="grid size-8 place-items-center rounded-full bg-white ring-2 ring-white/40"><img src={`/logos/${l}.svg`} alt="" width="16" height="16" /></span>
+            ))}
+          </span>
+          Claude · ChatGPT · Gemini
+        </div>
+        <a href="#approach" class="absolute bottom-6 left-1/2 hidden -translate-x-1/2 items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3.5 py-1.5 text-[12px] text-white/85 backdrop-blur-md sm:flex">
+          {c.hero.scroll} <Icon name="arrow-down" size={13} />
+        </a>
+        <div class="rise ml-auto w-full max-w-[320px] rounded-[22px] bg-white/88 p-4 text-ink shadow-[0_24px_60px_rgb(0_0_0/22%)] backdrop-blur-xl dark:bg-[#17161a]/85" style="animation-delay:420ms">
+          <div class="flex items-center gap-4">
+            <div class="relative">
+              <svg width="64" height="64" viewBox="0 0 64 64" class="-rotate-90" aria-hidden="true">
+                <circle cx="32" cy="32" r={r} fill="none" stroke="var(--line)" stroke-width="6" />
+                <circle cx="32" cy="32" r={r} fill="none" stroke="var(--mid)" stroke-width="6" stroke-linecap="round" stroke-dasharray={`${circ * 0.66} ${circ}`} />
+              </svg>
+              <span class="num absolute inset-0 grid place-items-center font-medium text-[17px]">66</span>
+            </div>
+            <div class="min-w-0">
+              <div class="text-[12px] text-ink-3">{c.hero.card.label}</div>
+              <div class="font-medium text-[17px] leading-tight">{c.hero.card.verdict}</div>
+              <div class="mt-0.5 text-[13px] text-ink-2">{c.hero.card.body}</div>
+            </div>
+          </div>
+          <div class="mt-3 flex items-center justify-between rounded-[14px] bg-paper px-3.5 py-2.5 text-[13px]">
+            <span class="text-ink-2">{c.hero.card.bed}</span>
+            <span class="size-2 rounded-full bg-sleep"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main>
+    <section id="approach" class="scroll-mt-4">
+      <div class="mx-auto flex w-full max-w-[1240px] flex-col items-center px-5 py-28 text-center sm:px-8 sm:py-40">
+        <span class={label}>{c.manifesto.label}</span>
+        <p data-words class="mt-8 max-w-[24em] font-medium text-[28px] leading-[1.25] tracking-[-0.02em] sm:text-[42px]">
+          {c.manifesto.lead.split(" ").map((w) => <span>{w} </span>)}{c.manifesto.tail.split(" ").map((w) => <span class="tail">{w} </span>)}
+        </p>
+      </div>
+    </section>
+
+    <section class="mx-auto w-full max-w-[1240px] px-5 sm:px-8">
+      <p data-reveal class="text-[15px] text-ink-2">{c.moments.label}</p>
+      <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {c.moments.items.map((m, i) => (
+          <div data-reveal style={`transition-delay:${i * 80}ms`} class={i % 2 === 1 ? "lg:mt-10" : ""}>
+            <article class="group relative aspect-[3/4] overflow-hidden rounded-[24px] text-white">
+              <Picture src={photos[m.img as keyof typeof photos]} formats={fmt} widths={[400, 640, 900]} sizes="(min-width: 1024px) 300px, (min-width: 640px) 50vw, 100vw" alt="" class="absolute inset-0 size-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]" />
+              <div class="absolute inset-0 bg-[linear-gradient(180deg,transparent_40%,rgb(10_8_12/72%)_100%)]"></div>
+              <span class="absolute top-4 left-4 inline-flex h-7 items-center rounded-full border border-white/25 bg-white/15 px-3 font-mono text-[11.5px] backdrop-blur-md">{m.stat}</span>
+              <div class="absolute inset-x-0 bottom-0 p-5">
+                <h3 class="font-medium text-[22px] tracking-[-0.01em]">{m.title}</h3>
+                <p class="mt-1 text-[14px] text-white/80 leading-snug">{m.body}</p>
+              </div>
+            </article>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <section id="app" class="scroll-mt-4 pt-36 sm:pt-44">
+      <div class="mx-auto grid w-full max-w-[1240px] gap-10 px-5 sm:px-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)] lg:items-end">
+        <div data-reveal>
+          <span class={label}>{c.product.label}</span>
+          <h2 class={`mt-5 max-w-[14ch] ${h2}`}>{c.product.title}</h2>
+        </div>
+        <div data-reveal style="transition-delay:80ms">
+          <p class="max-w-[34rem] text-[17px] text-ink-2 leading-[1.6]">{c.product.body}</p>
+          <ul class="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-[14px] text-ink-2">
+            {c.product.points.map((p) => <li class="flex items-center gap-2"><Icon name="check" size={16} class="text-good" />{p}</li>)}
+          </ul>
+        </div>
+      </div>
+      <div class="mt-14 px-2 sm:px-3">
+        <div class="relative isolate overflow-hidden rounded-[22px] px-4 pt-14 sm:rounded-[28px] sm:px-14 sm:pt-20 lg:px-24">
+          <Picture src={valley} formats={fmt} widths={[800, 1400, 2000]} sizes="100vw" alt="" class="absolute inset-0 -z-10 size-full object-cover" />
+          <div data-reveal class="relative mx-auto max-w-[1100px]">
+            <div class="overflow-hidden rounded-t-[16px] border border-white/40 bg-white shadow-[0_30px_80px_rgb(0_0_0/30%)] dark:bg-[#0c0b0d]">
+              <div class="flex items-center gap-2 border-line border-b bg-paper px-4 py-2.5">
+                <span class="size-2.5 rounded-full bg-[#ff5f57]"></span>
+                <span class="size-2.5 rounded-full bg-[#febc2e]"></span>
+                <span class="size-2.5 rounded-full bg-[#28c840]"></span>
+                <span class="mx-auto rounded-md bg-card px-3 py-0.5 font-mono text-[11.5px] text-ink-3">aorta.soller.synology.me/app</span>
+              </div>
+              <Picture src={shots.desktop[0]} formats={fmt} widths={[800, 1440, 2200]} sizes="(min-width: 1200px) 1100px, 100vw" alt="Aorta" class="block w-full dark:hidden" />
+              <Picture src={shots.desktop[1]} formats={fmt} widths={[800, 1440, 2200]} sizes="(min-width: 1200px) 1100px, 100vw" alt="Aorta" class="hidden w-full dark:block" />
+            </div>
+            <div class="absolute -right-4 bottom-10 hidden w-[210px] overflow-hidden rounded-[34px] border-[6px] border-[#16131a] bg-[#16131a] shadow-[0_30px_70px_rgb(0_0_0/35%)] lg:block xl:-right-12">
+              <Picture src={shots.mobile[0]} formats={fmt} widths={[420]} sizes="210px" alt="" class="block w-full rounded-[28px] dark:hidden" />
+              <Picture src={shots.mobile[1]} formats={fmt} widths={[420]} sizes="210px" alt="" class="hidden w-full rounded-[28px] dark:block" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="science" class="scroll-mt-4 py-32 sm:py-40">
+      <div class="mx-auto w-full max-w-[1240px] px-5 sm:px-8">
+        <div data-reveal>
+          <span class={label}>{c.science.label}</span>
+          <h2 class={`mt-5 max-w-[18ch] ${h2}`}>{c.science.title}</h2>
+        </div>
+        <div class="mt-16 grid gap-12 md:grid-cols-3 md:gap-10">
+          {c.science.items.map((s, i) => (
+            <div data-reveal style={`transition-delay:${i * 90}ms`} class="border-line border-t pt-6">
+              <div class="flex items-baseline gap-2">
+                <span class="num font-light text-[56px] leading-none tracking-[-0.04em] sm:text-[64px]">{s.stat}</span>
+                <span class="text-[15px] text-ink-3">{s.unit}</span>
+              </div>
+              <p class="mt-5 text-[15px] text-ink-2 leading-relaxed">{s.body}</p>
+              <a href={s.href} target="_blank" rel="noreferrer" class="mt-5 inline-flex items-center gap-1.5 text-[13px] text-ink transition-colors hover:text-coral">
+                {s.cite} <Icon name="arrow-up-right" size={14} />
+              </a>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <section class="px-2 sm:px-3">
+      <div class="relative isolate overflow-hidden rounded-[22px] sm:rounded-[28px]">
+        <Picture src={night} formats={fmt} widths={[800, 1400, 2000]} sizes="100vw" alt="" class="absolute inset-0 -z-10 size-full object-cover" />
+        <div class="absolute inset-0 -z-10 bg-[rgb(8_8_16/35%)]"></div>
+        <figure data-reveal class="mx-auto flex min-h-[560px] max-w-[900px] flex-col items-center justify-center px-6 py-24 text-center text-white">
+          <blockquote class="font-serif text-[40px] leading-[1.1] sm:text-[64px]">{quote}</blockquote>
+          <figcaption class="mt-8 text-[14px] text-white/75">{c.quote.author}</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="ai" class="scroll-mt-4 py-32 sm:py-40">
+      <div class="mx-auto grid w-full max-w-[1240px] items-center gap-14 px-5 sm:px-8 lg:grid-cols-2 lg:gap-20">
+        <div data-reveal>
+          <span class={label}>{c.ai.label}</span>
+          <h2 class="mt-5 max-w-[16ch] font-medium text-[38px] leading-[1.05] tracking-[-0.03em] sm:text-[52px]">{c.ai.title}</h2>
+          <p class="mt-6 max-w-[34rem] text-[17px] text-ink-2 leading-[1.6]">{c.ai.body}</p>
+          <div class="mt-8 flex flex-wrap items-center gap-3">
+            <span class="inline-flex h-11 items-center gap-2.5 rounded-full border border-line bg-card pr-4 pl-3 text-[14px]"><img src="/logos/claude.svg" alt="" width="20" height="20" />Claude</span>
+            <span class="inline-flex h-11 items-center gap-2.5 rounded-full border border-line bg-card pr-4 pl-3 text-[14px]">
+              <img src="/logos/openai-dark.svg" alt="" width="20" height="20" class="dark:hidden" /><img src="/logos/openai.svg" alt="" width="20" height="20" class="hidden dark:block" />ChatGPT
+            </span>
+            <span class="inline-flex h-11 items-center gap-2.5 rounded-full border border-line bg-card pr-4 pl-3 text-[14px]"><img src="/logos/gemini.svg" alt="" width="20" height="20" />Gemini</span>
+          </div>
+        </div>
+        <div data-reveal style="transition-delay:100ms" class="rounded-[26px] border border-line bg-card p-5 shadow-[0_24px_60px_rgb(27_23_20/8%)] sm:p-7">
+          <div class="flex justify-end">
+            <div class="max-w-[80%] rounded-[18px] rounded-br-[6px] bg-raised px-4 py-3 text-[15px]">{c.ai.question}</div>
+          </div>
+          <div class="mt-6 inline-flex items-center gap-2 rounded-[10px] border border-line bg-paper px-3 py-1.5 font-mono text-[12px] text-ink-2">
+            <span class="grid size-5 place-items-center rounded-[6px] bg-[#0b0b0e]"><img src="/mark.svg" alt="" width="13" height="13" /></span>
+            {c.ai.tool}
+          </div>
+          <p class="mt-4 text-[16px] leading-relaxed">{c.ai.answer}</p>
+          <p class="mt-6 border-line border-t pt-4 text-[13px] text-ink-3">{c.ai.tools}</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="privacy" class="scroll-mt-4 border-line border-t">
+      <div data-reveal class="mx-auto flex w-full max-w-[1240px] flex-col gap-10 px-5 py-24 sm:px-8 lg:flex-row lg:items-start lg:justify-between">
+        <div>
+          <span class={label}>{c.privacy.label}</span>
+          <h2 class="mt-5 font-medium text-[32px] leading-[1.1] tracking-[-0.025em] sm:text-[40px]">{c.privacy.title}</h2>
+        </div>
+        <ul class="grid gap-x-12 gap-y-7 sm:grid-cols-2 lg:max-w-[640px]">
+          {c.privacy.items.map(([t, b], i) => (
+            <li class="flex gap-3.5">
+              <Icon name={privacyIcons[i]} size={18} class="mt-0.5 shrink-0 text-ink-3" />
+              <div>
+                <div class="font-medium text-[15px]">{t}</div>
+                <div class="mt-1 text-[14px] text-ink-2">{b}</div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+
+    <section class="px-2 pb-2 sm:px-3 sm:pb-3">
+      <div class="relative isolate overflow-hidden rounded-[22px] text-white sm:rounded-[28px]">
+        <Picture src={forest} formats={fmt} widths={[800, 1400, 2000]} sizes="100vw" alt="" class="absolute inset-0 -z-10 size-full object-cover" />
+        <div class="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgb(10_14_8/30%),rgb(10_14_8/60%))]"></div>
+        <div data-reveal class="flex min-h-[520px] flex-col items-center justify-center px-6 py-24 text-center">
+          <h2 class="max-w-[16ch] font-medium text-[40px] leading-[1.05] tracking-[-0.03em] sm:text-[64px]">{c.cta.title}</h2>
+          <p class="mt-5 max-w-[30rem] text-[17px] text-white/85">{c.cta.sub}</p>
+          <a href="/app" class={`mt-9 ${googleButton}`}>
+            <span class="grid size-8 place-items-center rounded-full bg-[#f5f2ee]"><img src="/logos/google.svg" alt="" width="16" height="16" /></span>
+            {c.cta.primary}
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="mx-auto flex w-full max-w-[1240px] flex-col gap-4 px-5 py-10 text-[13px] text-ink-3 sm:px-8 md:flex-row md:items-center md:justify-between">
+    <div class="flex items-center gap-2.5">
+      <span class="grid size-7 place-items-center rounded-[8px] bg-[#0b0b0e]"><img src="/mark.svg" alt="" width="16" height="16" /></span>
+      <span class="text-ink">Aorta</span>
+      <span>· {c.footer.medical}</span>
+    </div>
+    <div class="flex flex-wrap items-center gap-5">
+      <a href="/privacy" class="hover:text-ink">{c.footer.privacy}</a>
+      <a href="/terms" class="hover:text-ink">{c.footer.terms}</a>
+      <div class="flex items-center gap-1" role="group" aria-label={c.nav.lang}>
+        {(["fr", "en"] as const).map((l) => <button type="button" data-lang={l} aria-pressed={lang === l} class={`rounded-md px-1.5 py-0.5 hover:text-ink ${lang === l ? "text-ink" : ""}`}>{l.toUpperCase()}</button>)}
+      </div>
+      <button type="button" data-theme-toggle aria-label={c.nav.theme} title={c.nav.theme} class="grid size-7 place-items-center rounded-md hover:text-ink">
+        <Icon name="sun" class="dark:hidden" /><Icon name="moon" class="hidden dark:block" />
+      </button>
+      <a href="https://unsplash.com" target="_blank" rel="noreferrer" class="hover:text-ink">{c.footer.photos}</a>
+    </div>
+  </footer>
+</Layout>

@@ -1,7 +1,9 @@
-target/
+apps/api/target
+apps/*/node_modules
+apps/*/dist
+apps/landing/.astro
+data
 .env
 .deploy.env
-data/
-.git/
-._*
-**/._*
+.git
+**/.DS_Store

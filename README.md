@@ -1,251 +1,79 @@
-<div align="center">
-
-<img src="static/icon.svg" alt="Aorta" width="96" height="96">
-
 # Aorta
 
-**Your Google Health data, readable by Claude.**
-Sign in with Google once, hand Claude a private MCP link, ask it how you slept.
+Your Google Health data (Fitbit, Pixel Watch), read for you and your AI: recovery, sleep, activity and health age computed against your own baseline, plus a private MCP link for Claude, ChatGPT or Gemini. French and English, light and dark.
 
-[![Rust](https://img.shields.io/badge/Rust-2021-000000?style=flat-square&logo=rust&logoColor=white)](https://www.rust-lang.org)
-[![Axum](https://img.shields.io/badge/Axum-0.8-6E4AFF?style=flat-square)](https://github.com/tokio-rs/axum)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-19-4169E1?style=flat-square&logo=postgresql&logoColor=white)](https://www.postgresql.org)
-[![Docker](https://img.shields.io/badge/Docker-ready-2496ED?style=flat-square&logo=docker&logoColor=white)](compose.yaml)
-[![MCP](https://img.shields.io/badge/MCP-2025--11--25-FF4F6D?style=flat-square)](https://modelcontextprotocol.io)
-[![Google Health API](https://img.shields.io/badge/Google%20Health%20API-v4-4285F4?style=flat-square&logo=google&logoColor=white)](https://developers.google.com/health)
-[![License: MIT](https://img.shields.io/badge/License-MIT-3DDC97?style=flat-square)](#license)
-
-[Features](#features) · [Quick start](#quick-start) · [Connect Claude](#connect-claude) · [Tools](#mcp-tools) · [API](#http-api) · [Security](#security) · [Deploy](#deployment)
-
-</div>
-
----
-
-## Overview
-
-Aorta is a small, self-hosted bridge between the **Google Health API** (Fitbit, Pixel Watch and other Google wearables) and **Claude**, over the **Model Context Protocol**.
-
-It is a Rust port of [Lumen](https://github.com/alexdissi/lumen)'s backend: the same Google Health client, the same data fold, the same scoring and the same five read-only MCP tools, plus a WHOOP-style biological age. The dashboard is gone; what remains is a one-page setup UI that does exactly two things: connect your Google account, and mint secure MCP links.
+## Monorepo
 
 ```
-You ──▶ Aorta setup page ──▶ Google OAuth (PKCE) ──▶ encrypted grant in Postgres
-Claude ──▶ /api/mcp?token=aor_… ──▶ Aorta ──▶ Google Health API ──▶ scored answer
+apps/api       Rust (axum 0.8, sqlx, PostgreSQL 19): API, MCP server, Google sync,
+               and the static server for the two front ends below
+apps/web       The app at /app: Vite + React 19 + coss ui (Base UI + Tailwind v4), client-only SPA
+apps/landing   The landing at /: Astro, fully static, AVIF/WebP images, no client framework
 ```
 
-## Features
+One Docker image builds all three and one Rust binary serves them:
 
-| | |
+| Path | Served from |
 |---|---|
-| 🫀 **Lumen-exact scoring** | Recovery, sleep, effort, energy and stress, computed against your own trailing baseline. Verified output-for-output against the original TypeScript. |
-| 🔌 **Remote MCP server** | Streamable HTTP (stateless JSON-RPC), protocol `2025-11-25` down to `2024-11-05`, with `serverInfo.icons`. Works with claude.ai, Claude Desktop and Claude Code. |
-| 🔐 **Secure by default** | OAuth 2.0 + PKCE, AES-256-GCM tokens at rest, HMAC-hashed sessions and MCP links, one-secret kill switch. |
-| 🔗 **Revocable links** | One link per device or app, shown once, revocable individually from the setup page. |
-| ⚡ **Fast and small** | Single static binary, ~35 MB distroless image, concurrent Google fetches with backoff, stale-while-revalidate snapshot cache with single-flight syncs, gzip/brotli responses. |
-| 🧬 **Aorta Age** | WHOOP-style biological age and Pace of Aging, with every contributor explained. |
-| 🪶 **Featherweight UI** | One HTML page, no framework, no build step, ~13 KB. |
-| 🌍 **Timezone-correct** | Days are cut at *your* midnight; every timestamp Claude sees is on your clock. |
+| `/`, `/en/` | `apps/landing` build (HTML `no-cache`, `/_astro/*` immutable) |
+| `/app/*`, `/privacy`, `/terms` | `apps/web` build (`/app/assets/*` immutable) |
+| `/api/*` | Rust handlers, including `/api/mcp` |
 
-## Tech stack
+PostgreSQL stores your history, so it keeps growing past Google's window.
 
-| Layer | Choice |
+## Sections
+
+| Section | What it answers |
 |---|---|
-| Language | Rust (edition 2021) |
-| HTTP | Axum 0.8 · Tokio |
-| Database | PostgreSQL 19 · SQLx (embedded migrations) |
-| Google | Health API v4 via `reqwest` + rustls |
-| Crypto | `aes-gcm` · `hmac` + `sha2` · `hkdf` |
-| Runtime | Docker Compose · distroless `cc-debian12:nonroot` |
+| Today | Push or rest? Effort target, the contributors behind the score, tonight's bedtime, signals, what works for you |
+| Sleep | Hypnogram, stages against your 30-night range, bedtime/wake vs usual, sleep bank, regularity, need tonight, night history |
+| Recovery | Score and contributors, overnight signals (possible illness, fatigue, low SpO₂), HRV / RHR / breathing / SpO₂ / skin-temp trends with your normal band, calendar |
+| Activity | Effort vs target, weekly active-minute rings, load chart, 7 d / 28 d load ratio, workouts with HR zones |
+| Longevity | Aorta Age = [Coachable Health Age](https://arxiv.org/abs/2611.08568) (Google Research, 2026): resting HR, steps, sleep duration and Active Zone Minutes over 90 days with the paper's hazard ratios and collinearity weights, plus VO₂ max (FRIEND) and sleep regularity when measured; 3-month change and day-by-day history |
+| Settings | Goals (sleep, bedtime, steps, active minutes), profile, language / time format / units, your AI (MCP links), sync, sign out, delete account |
 
-## Quick start
+Aorta also embeds the Aorta MCP server: create a link under Settings → AI and add it to Claude, ChatGPT or Gemini (CLI) as a custom MCP connector. The six Aorta tools (`get_health_summary`, `get_daily_summaries`, `get_sleep_nights`, `get_workouts`, `get_score_history`, `get_biological_age`) read straight from Postgres instead of calling Google on each question.
 
-**Prerequisites:** Docker with Compose v2, and a Google Cloud project (see [Google setup](#google-setup)).
+A day strip on every section lets you browse any past day (`?date=YYYY-MM-DD`).
+
+## Why it is fast
+
+- Google is synced in the background (6-month backfill on first sign-in, then 10 days every 20 minutes) into Postgres. Pages never wait on Google.
+- `/api/dashboard` is computed from Postgres in ~20 ms, cached in memory per user/range/day, and served with an ETag (304 in ~3 ms).
+- The SPA persists its query cache in `localStorage`, so the last dashboard paints instantly and revalidates quietly.
+
+## Run
 
 ```bash
-git clone https://github.com/alexdissi/aorta.git && cd aorta
-cp .env.example .env            # fill in the values below
+cp .env.example .env        # Google OAuth client, SESSION_SECRET, POSTGRES_PASSWORD
 docker compose up -d --build
-open http://localhost:8080
+open http://localhost:8484        # landing; the app is at /app
 ```
 
-Migrations run on boot. The app is healthy when `docker compose ps` shows `(healthy)`.
+Add `<APP_URL>/api/auth/callback` to the OAuth client's authorised redirect URIs. `AORTA_DEMO=1` enables "Explore the demo" with generated data.
 
-> [!TIP]
-> No Google client yet? Set `AORTA_DEMO=1` to explore with a deterministic month of sample data, the same seed Lumen uses.
-
-### Configuration
-
-| Variable | Required | Default | Description |
-|---|:---:|---|---|
-| `APP_URL` | ✅ | `http://localhost:8080` | Public origin. Builds the OAuth redirect URI and icon URLs. |
-| `GOOGLE_CLIENT_ID` | ✅ | — | OAuth client ID (Web application). |
-| `GOOGLE_CLIENT_SECRET` | ✅ | — | OAuth client secret. Stays server-side. |
-| `SESSION_SECRET` | ✅ | — | 32+ chars (`openssl rand -base64 32`). Derives every key. |
-| `POSTGRES_PASSWORD` | ✅ | — | Password of the bundled database. |
-| `AORTA_TIMEZONE` | | `Europe/Paris` | Your IANA zone. |
-| `AORTA_GOAL_STEPS` | | `10000` | Daily step goal used by the effort score. |
-| `AORTA_GOAL_ZONE_MINUTES` | | `22` | Daily Active Zone Minutes goal. |
-| `AORTA_GOAL_SLEEP_MINUTES` | | `480` | Nightly sleep goal. |
-| `AORTA_DEMO` | | `0` | Enables "Try with sample data". Keep off in production. |
-| `AORTA_PORT` | | `8080` | Host port published by Compose. |
-
-### Google setup
-
-1. **APIs & Services → Library**: enable the **Google Health API**.
-2. **Credentials → Create credentials → OAuth client ID**, type **Web application**.
-3. **Authorised redirect URIs**: add `<APP_URL>/api/auth/callback`.
-4. **OAuth consent screen**: add your Google account as a **test user**.
-
-> [!IMPORTANT]
-> All Google Health scopes are **restricted**. Until the app passes Google's privacy and security review, sign-in works only for allow-listed test users (100 max).
-
-Scopes requested (read-only):
-`openid` · `email` · `profile` · `googlehealth.activity_and_fitness.readonly` · `googlehealth.health_metrics_and_measurements.readonly` · `googlehealth.sleep.readonly` · `googlehealth.profile.readonly`
-
-## Connect Claude
-
-Open the setup page, sign in, then click **Générer**. You get a link of the form:
-
-```
-https://<your-host>/api/mcp?token=aor_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-```
-
-| Client | How |
-|---|---|
-| **claude.ai** | Settings → Connectors → *Add custom connector* → paste the link |
-| **Claude Desktop** | Connectors added on claude.ai sync automatically, or add it the same way |
-| **Claude Code** | `claude mcp add --transport http aorta "<link>"` |
-
-> [!WARNING]
-> The link is a bearer secret: anyone holding it can read your health data until you revoke it. It is displayed **once**.
-
-## MCP tools
-
-All tools are read-only. The first five accept `days` (integer, 7–90, default `30`).
-
-| Tool | Returns |
-|---|---|
-| `get_health_summary` | Today's scores (recovery, sleep, effort, energy left, stress band), last night, today's totals, latest vitals. **Start here.** |
-| `get_daily_summaries` | One row per day, newest first: steps, AZM, distance, energy, resting HR, HRV, breathing rate, SpO₂, skin-temperature deviation. |
-| `get_sleep_nights` | Every night: start/end, minutes asleep/awake, efficiency, sleep score, minutes per stage. |
-| `get_workouts` | Sessions: type, times, duration, distance, pace, average/max HR, energy, steps. |
-| `get_score_history` | Recovery, sleep and effort recomputed per day, comparable day to day. |
-| `get_biological_age` | **Aorta Age** — WHOOP-style biological age over 6 months from the nine WHOOP contributors (sleep duration & consistency, steps, HR zones 1-3 & 4-5, strength, VO₂ max, resting HR, lean mass), with Pace of Aging from the last 30 days. Takes `birthDate` / `sex` or reads them from the profile. |
-
-<details>
-<summary>Example: <code>get_health_summary</code></summary>
-
-```json
-{
-  "syncedAt": "2026-11-23T11:09:37+01:00",
-  "timeZone": "Europe/Paris",
-  "scores": {
-    "recovery": 66,
-    "sleep": 92.9,
-    "effort": 66.9,
-    "energyPercentLeft": 36.5,
-    "stress": { "level": 16, "band": "low", "minutes": { "low": 462, "moderate": 208, "high": 0 } }
-  },
-  "lastNight": {
-    "date": "2026-11-23",
-    "start": "2026-11-22T22:43:00+01:00",
-    "end": "2026-11-23T07:05:00+01:00",
-    "minutesAsleep": 441,
-    "efficiencyPercent": 88,
-    "score": 93,
-    "stageMinutes": { "deep": 84, "rem": 104, "light": 248, "awake": 36 }
-  }
-}
-```
-</details>
-
-> [!NOTE]
-> Scores are Aorta's own estimates derived from heart rate, HRV and sleep. The Google Health API exposes no recovery, readiness or stress score.
-
-## HTTP API
-
-Lumen-compatible. JSON in and out, `Cache-Control: no-store` on every response carrying data.
-
-| Method | Route | Auth | Purpose |
-|---|---|---|---|
-| `GET` | `/api/auth/google` | — | Start OAuth (PKCE) |
-| `GET` | `/api/auth/callback` | — | OAuth redirect target |
-| `GET` | `/api/auth/session` | cookie | Session state and configuration |
-| `POST` | `/api/auth/signout` | cookie | Revoke Google, all links, all sessions |
-| `POST` | `/api/auth/demo` | — | Demo session (`AORTA_DEMO=1` only) |
-| `GET` `POST` `DELETE` | `/api/auth/mcp-token` | cookie | List / mint / revoke MCP links |
-| `GET` `PATCH` | `/api/profile` | cookie | Read / set birth date |
-| `GET` | `/api/health/snapshot?days=&source=cache` | cookie or Bearer | One full sync, or the cached one |
-| `GET` | `/api/health/workout-heart-rate?start=&end=` | cookie or Bearer | Per-minute heart rate (≤ 12 h) |
-| `POST` | `/api/health/diagnostics` | cookie | Raw probes of every data type |
-| `POST` | `/api/mcp?token=` | token or Bearer | MCP Streamable HTTP |
-| `GET` | `/healthz` | — | Liveness |
-
-## Architecture
-
-```mermaid
-flowchart LR
-  B[Browser] -- cookie --> A[Aorta · Axum]
-  C[Claude] -- "/api/mcp?token" --> A
-  A -- "OAuth + PKCE" --> G[(Google OAuth)]
-  A -- "dailyRollUp · list" --> H[(Google Health API v4)]
-  A -- "sqlx" --> P[(PostgreSQL 19)]
-```
-
-```
-src/
-├── main.rs          boot, migrations, graceful shutdown, `aorta health`
-├── config.rs        environment
-├── crypto.rs        AES-GCM, HMAC, HKDF, PKCE
-├── oauth.rs         Google OAuth 2.0
-├── store.rs         users, grants, sessions, MCP links, snapshot cache
-├── web.rs           HTTP routes
-├── mcp.rs           JSON-RPC + the five tools
-├── assets.rs        embedded page and icons
-├── google/          client · DTO decoding · sync fold
-└── health/          models · scores · sample data · time
-```
-
-## Security
-
-- **Tokens at rest:** Google access and refresh tokens are sealed with AES-256-GCM. Session cookies and MCP links are stored only as HMAC-SHA256 digests, so a database dump yields no working credential.
-- **Key schedule:** HKDF derives separate encryption and hashing keys from `SESSION_SECRET`. Rotating it invalidates every session, link and grant at once.
-- **Browser:** tokens never reach the page. Cookies are `HttpOnly`, `SameSite=Lax`, and `Secure` when `APP_URL` is HTTPS. Strict CSP, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`.
-- **OAuth:** authorization code + PKCE (S256) with a state cookie compared in constant time.
-- **Least privilege:** read-only Health scopes; the container runs as `nonroot` on distroless.
-
-To report a vulnerability, open a private security advisory rather than a public issue.
-
-## Deployment
-
-The Compose file is production-ready behind any TLS-terminating reverse proxy:
-
-1. Set `APP_URL` to the public HTTPS origin and register `<APP_URL>/api/auth/callback` in Google Cloud.
-2. Proxy `https://<host>` to the container's port `8080`.
-3. If the setup page sits behind an SSO gateway, **exempt `/api/mcp`**: Claude authenticates with the link's token and cannot pass an interactive login.
-
-Data lives in `./data/postgres`. Back up that directory, or `pg_dump` the `aorta` database.
-
-## Development
+Development:
 
 ```bash
-cargo build                       # or, without a local toolchain:
-docker run --rm -v "$PWD:/src" -w /src rust:1-slim-bookworm cargo build
-docker compose up -d --build      # full stack
+cd apps/web && bun install && bun dev          # app, proxies /api to localhost:8080
+cd apps/landing && bun install && bun dev      # landing on :4321
 ```
 
-### Deploying to a server
+Deploy to an x86 server: `docker buildx build --platform linux/amd64 -t aorta-app:latest --load .`, then `docker save` / `docker load` it on the host and `docker compose up -d`.
 
-`deploy.sh` cross-compiles the image on your machine for the server's CPU (BuildKit cache mounts keep rebuilds to seconds), ships it over SSH and restarts the container. The server never compiles.
+## API
 
-```bash
-printf 'DEPLOY_HOST=user@server\nDEPLOY_PORT=22\nDEPLOY_DIR=/srv/aorta\n' > .deploy.env
-./deploy.sh
-```
+| Method | Route | Purpose |
+|---|---|---|
+| `GET` | `/api/auth/google`, `/api/auth/callback` | OAuth (PKCE) |
+| `GET` | `/api/auth/session` | Session state |
+| `POST` | `/api/auth/signout`, `/api/auth/demo` | Sign out, demo session |
+| `GET` | `/api/dashboard?range=7\|14\|30\|90&date=` | Everything a page needs, one call |
+| `GET` `POST` | `/api/sync` | Sync status, trigger a sync |
+| `GET` `PATCH` | `/api/settings` | Goals, language, units |
+| `GET` `PATCH` | `/api/profile` | Birth date, sex |
+| `DELETE` | `/api/account` | Erase the account and revoke Google |
+| `GET` `POST` `DELETE` | `/api/auth/mcp-token` | List / mint / revoke MCP links |
+| `POST` | `/api/mcp?token=` | MCP Streamable HTTP |
 
-## Acknowledgements
-
-Scoring model, data fold and tool design come from [Lumen](https://github.com/alexdissi/lumen). Google Health is a trademark of Google LLC; Aorta is not affiliated with Google or Anthropic.
-
-## License
-
-[MIT](LICENSE) © 2026 Alexandre Dissi
+Scores are estimates computed by Aorta; Google Health exposes no recovery, strain or stress score. Not medical advice.

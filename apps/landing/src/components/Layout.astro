@@ -1,0 +1,112 @@
+---
+import "@fontsource-variable/geist"
+import "@fontsource-variable/geist-mono"
+import "@fontsource/instrument-serif"
+import "../styles.css"
+import { content, type Lang } from "../content"
+
+interface Props {
+  lang: Lang
+  autoLang?: boolean
+}
+
+const { lang, autoLang = false } = Astro.props
+const c = content[lang]
+const canonical = new URL(lang === "fr" ? "/" : "/en/", Astro.site).toString()
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{c.meta.title}</title>
+    <meta name="description" content={c.meta.description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="alternate" hreflang="fr" href={new URL("/", Astro.site)} />
+    <link rel="alternate" hreflang="en" href={new URL("/en/", Astro.site)} />
+    <meta property="og:title" content={c.meta.title} />
+    <meta property="og:description" content={c.meta.description} />
+    <meta property="og:type" content="website" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5f2ee" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0e0d10" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <script is:inline>
+      try {
+        var t = localStorage.getItem("pulse-theme")
+        var d = t === "dark" || (t !== "light" && matchMedia("(prefers-color-scheme: dark)").matches)
+        document.documentElement.classList.toggle("dark", d)
+      } catch (e) {}
+      document.documentElement.classList.add("js")
+    </script>
+    {
+      autoLang && (
+        <script is:inline>
+          try {
+            var m = document.cookie.match(/(?:^|; )aorta-lang=(fr|en)/)
+            var l = m ? m[1] : (navigator.language || "").toLowerCase().slice(0, 2) === "fr" ? "fr" : "en"
+            if (l === "en") location.replace("/en/" + location.hash)
+          } catch (e) {}
+        </script>
+      )
+    }
+  </head>
+  <body class="font-sans">
+    <slot />
+    <script>
+      const io = new IntersectionObserver(
+        (entries) => {
+          for (const e of entries) {
+            if (e.isIntersecting) {
+              e.target.classList.add("in")
+              io.unobserve(e.target)
+            }
+          }
+        },
+        { rootMargin: "0px 0px -12% 0px" },
+      )
+      document.querySelectorAll("[data-reveal]").forEach((el) => io.observe(el))
+
+      const words = document.querySelector<HTMLElement>("[data-words]")
+      if (words) {
+        const spans = [...words.querySelectorAll("span")]
+        let frame = 0
+        const update = () => {
+          frame = 0
+          const r = words.getBoundingClientRect()
+          const vh = window.innerHeight
+          const p = Math.min(1, Math.max(0, (vh * 0.85 - r.top) / (r.height + vh * 0.35)))
+          const lit = p * spans.length
+          spans.forEach((s, i) => s.classList.toggle("on", i < lit))
+        }
+        const schedule = () => {
+          if (!frame) frame = requestAnimationFrame(update)
+        }
+        update()
+        addEventListener("scroll", schedule, { passive: true })
+        addEventListener("resize", schedule)
+      }
+
+      document.querySelectorAll("[data-theme-toggle]").forEach((b) =>
+        b.addEventListener("click", () => {
+          const dark = !document.documentElement.classList.contains("dark")
+          document.documentElement.classList.toggle("dark", dark)
+          try {
+            localStorage.setItem("pulse-theme", dark ? "dark" : "light")
+          } catch {}
+        }),
+      )
+
+      document.querySelectorAll<HTMLButtonElement>("[data-lang]").forEach((b) =>
+        b.addEventListener("click", () => {
+          const l = b.dataset.lang
+          document.cookie = `aorta-lang=${l}; path=/; max-age=31536000; samesite=lax`
+          location.href = l === "en" ? "/en/" : "/"
+        }),
+      )
+    </script>
+  </body>
+</html>
