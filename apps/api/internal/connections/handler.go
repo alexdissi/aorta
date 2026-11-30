@@ -74,7 +74,7 @@ func (h *Handler) callback(c *echo.Context) error {
 	}
 	cookieState := h.cookies.Get(c, stateCookie)
 	h.cookies.Clear(c, stateCookie)
-	target := h.appURL + "/app/settings"
+	target := h.appURL + "/app/sources"
 	out, err := h.svc.Finish(c.Request().Context(), Callback{
 		UserID:      id.UserID,
 		Provider:    c.Param("provider"),

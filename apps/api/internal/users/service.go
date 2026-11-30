@@ -56,6 +56,22 @@ func (s *Service) Update(ctx context.Context, userID uuid.UUID, in UpdateInput) 
 	return toMe(u), nil
 }
 
+func (s *Service) CompleteOnboarding(ctx context.Context, userID uuid.UUID, in OnboardingInput) (MeOutput, error) {
+	u, err := s.store.CompleteOnboarding(ctx, userID, in.toOnboarding())
+	if err != nil {
+		return MeOutput{}, err
+	}
+	return toMe(u), nil
+}
+
+func (s *Service) UpdateGoals(ctx context.Context, userID uuid.UUID, in GoalsInput) (MeOutput, error) {
+	u, err := s.store.UpdateGoals(ctx, userID, Goals(in.GoalsOutput))
+	if err != nil {
+		return MeOutput{}, err
+	}
+	return toMe(u), nil
+}
+
 func (s *Service) Delete(ctx context.Context, id httpx.Identity) error {
 	err := s.auth.RequireRecent(id)
 	if err != nil {
