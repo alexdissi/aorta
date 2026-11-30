@@ -1,0 +1,79 @@
+version: "2"
+
+formatters:
+  enable:
+    - gofumpt
+
+linters:
+  default: none
+  enable:
+    - govet
+    - staticcheck
+    - unused
+    - ineffassign
+    - errcheck
+    - gosec
+    - misspell
+    - unconvert
+    - depguard
+    - forbidigo
+  settings:
+    forbidigo:
+      forbid:
+        - pattern: '^os\.(Getenv|LookupEnv)$'
+          msg: env vars are read in cmd/api and passed to app.LoadConfig
+        - pattern: '^(auth|connections|users)\.(Store|NewStore)$'
+          msg: a feature reaches another feature through its Service; only internal/app wires Stores
+    depguard:
+      rules:
+        platform:
+          files: ['**/internal/platform/**']
+          deny:
+            - pkg: aorta/internal/auth
+              desc: platform code never imports a feature
+            - pkg: aorta/internal/connections
+              desc: platform code never imports a feature
+            - pkg: aorta/internal/users
+              desc: platform code never imports a feature
+            - pkg: aorta/internal/app
+              desc: platform code never imports the composition root
+        auth:
+          files: ['**/internal/auth/**']
+          deny:
+            - pkg: aorta/internal/connections
+              desc: sign-in never depends on health data providers
+            - pkg: aorta/internal/users
+              desc: users depends on auth, not the reverse
+            - pkg: aorta/internal/app
+              desc: features never import the composition root
+        connections:
+          files: ['**/internal/connections/**']
+          deny:
+            - pkg: aorta/internal/auth
+              desc: health connections are independent from sign-in
+            - pkg: aorta/internal/users
+              desc: users depends on connections, not the reverse
+            - pkg: aorta/internal/app
+              desc: features never import the composition root
+        users:
+          files: ['**/internal/users/**', '!**/*_test.go']
+          deny:
+            - pkg: aorta/internal/app
+              desc: features never import the composition root
+  exclusions:
+    rules:
+      - path: _test\.go
+        linters: [gosec, forbidigo]
+      - path: cmd/api/main.go
+        linters: [forbidigo]
+      - path: internal/platform/database/dbtest/
+        linters: [forbidigo]
+      - path: internal/app/app.go
+        text: NewStore
+        linters: [forbidigo]
+      - path: internal/platform/httpx/cookie.go
+        text: G124
+        linters: [gosec]
+      - path: internal/auth/
+        text: G101
+        linters: [gosec]

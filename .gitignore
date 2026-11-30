@@ -1,4 +1,10 @@
-target/
+target
+data
 .env
 .deploy.env
-data/
+node_modules
+dist
+.astro
+.DS_Store
+apps/web/.impeccable/review
+apps/web/.impeccable/hook.cache.json

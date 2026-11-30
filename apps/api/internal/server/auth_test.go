@@ -1,0 +1,90 @@
+package server_test
+
+import (
+	"aorta/internal/auth"
+	"net/http"
+	"testing"
+)
+
+func (b *browser) oauth(intent, code string) string {
+	b.h.t.Helper()
+	path := "/api/auth/oauth/google/start"
+	if intent != "" {
+		path += "?intent=" + intent
+	}
+	start := b.do(http.MethodGet, path, nil).expect(http.StatusFound)
+	state := queryParam(b.h.t, start.Header().Get("Location"), "state")
+	return b.do(http.MethodGet, "/api/auth/oauth/google/callback?state="+state+"&code="+code, nil).expect(http.StatusFound).Header().Get("Location")
+}
+
+func TestPasswordAccount(t *testing.T) {
+	h := newHarness(t)
+	old := h.browser()
+	old.signUpWithPassword("ada@example.com", "correct horse battery")
+	if me := old.me(); me["email_verified"] != true {
+		t.Fatalf("sign-up must verify the email: %v", me)
+	}
+
+	b := h.browser()
+	b.do(http.MethodPost, "/api/auth/password/login", map[string]string{"email": "ada@example.com", "password": "wrong password!"}).expect(http.StatusUnauthorized)
+	b.do(http.MethodPost, "/api/auth/password/forgot", map[string]string{"email": "ada@example.com"}).expect(http.StatusAccepted)
+	code := h.mail.lastCode(t, "ada@example.com")
+	b.do(http.MethodPost, "/api/auth/password/reset", map[string]string{"email": "ada@example.com", "code": code, "password": "a brand new password"}).expect(http.StatusOK)
+
+	b.me()
+	old.do(http.MethodGet, "/api/me", nil).expect(http.StatusUnauthorized)
+	h.browser().do(http.MethodPost, "/api/auth/password/login", map[string]string{"email": "ada@example.com", "password": "a brand new password"}).expect(http.StatusOK)
+}
+
+func TestGoogleSignIn(t *testing.T) {
+	h := newHarness(t)
+	owner := h.browser()
+	owner.signUpWithPassword("ada@example.com", "correct horse battery")
+	h.google.profiles["verified"] = auth.ExternalProfile{Subject: "g-ada", Email: "ada@example.com", EmailVerified: true}
+	h.google.profiles["unverified"] = auth.ExternalProfile{Subject: "g-x", Email: "x@example.com"}
+
+	b := h.browser()
+	if loc := b.oauth("", "verified"); loc != appURL+"/app/" {
+		t.Fatalf("unexpected redirect %s", loc)
+	}
+	if b.me()["id"] != owner.me()["id"] {
+		t.Fatal("a verified Google email must land in the existing account")
+	}
+	if loc := h.browser().oauth("", "unverified"); loc != appURL+"/app/?auth_error=email_unverified" {
+		t.Fatalf("unexpected redirect %s", loc)
+	}
+}
+
+func TestSessionsAndCrossSite(t *testing.T) {
+	h := newHarness(t)
+	b := h.browser()
+	b.signUpWithPassword("ada@example.com", "correct horse battery")
+
+	b.origin = "https://evil.test"
+	b.do(http.MethodPatch, "/api/me", map[string]string{"display_name": "pwned"}).expect(http.StatusForbidden)
+
+	native := h.browser()
+	var out struct {
+		Token string `json:"token"`
+	}
+	native.do(http.MethodPost, "/api/auth/password/login", map[string]string{"email": "ada@example.com", "password": "correct horse battery", "client": "native"}).expect(http.StatusOK).decode(&out)
+	native.origin, native.bearer = "", out.Token
+	native.do(http.MethodPatch, "/api/me", map[string]string{"locale": "en"}).expect(http.StatusOK)
+}
+
+func TestPasskeySignUpNeedsTheEmailCode(t *testing.T) {
+	h := newHarness(t)
+	b := h.browser()
+	b.do(http.MethodPost, "/api/auth/passkey/register", map[string]string{"email": "pk@example.com"}).expect(http.StatusAccepted)
+	b.do(http.MethodPost, "/api/auth/passkey/register/verify", map[string]string{"email": "pk@example.com", "code": "999999"}).expect(http.StatusBadRequest)
+
+	var out struct {
+		FlowID string `json:"flow_id"`
+	}
+	code := h.mail.lastCode(t, "pk@example.com")
+	b.do(http.MethodPost, "/api/auth/passkey/register/verify", map[string]string{"email": "pk@example.com", "code": code}).expect(http.StatusOK).decode(&out)
+	b.do(http.MethodPost, "/api/auth/passkey/register/finish?flow_id="+out.FlowID, []byte(`{"id":"forged"}`)).expect(http.StatusBadRequest)
+	if h.scalar(`SELECT count(*) FROM users`) != int64(0) {
+		t.Fatal("a forged attestation must not create an account")
+	}
+}

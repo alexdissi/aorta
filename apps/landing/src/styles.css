@@ -1,0 +1,187 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, monospace;
+  --font-serif: "Instrument Serif", Georgia, serif;
+  --color-paper: var(--paper);
+  --color-card: var(--card);
+  --color-raised: var(--raised);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-line: var(--line);
+  --color-coral: var(--coral);
+  --color-good: var(--good);
+  --color-mid: var(--mid);
+  --color-sleep: var(--sleep);
+}
+
+:root {
+  --paper: #f5f2ee;
+  --card: #ffffff;
+  --raised: #efebe6;
+  --ink: #1b1714;
+  --ink-2: #5e554d;
+  --ink-3: #7d7369;
+  --line: rgb(27 23 20 / 9%);
+  --coral: #d92f52;
+  --good: #16894f;
+  --mid: #c98a0b;
+  --sleep: #5563e8;
+  color-scheme: light;
+}
+
+.dark {
+  --paper: #0e0d10;
+  --card: #17161a;
+  --raised: #222026;
+  --ink: #f4efee;
+  --ink-2: #b3acb1;
+  --ink-3: #8f888e;
+  --line: rgb(244 239 238 / 9%);
+  --coral: #ff5c7a;
+  --good: #4cc38a;
+  --mid: #f5b544;
+  --sleep: #8f9bff;
+  color-scheme: dark;
+}
+
+html {
+  background: var(--paper);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  scroll-behavior: smooth;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes settle {
+  from { transform: scale(1.08); }
+  to { transform: scale(1); }
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+
+.settle {
+  animation: settle 2.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.rise {
+  animation: rise 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.js [data-reveal] {
+  opacity: 0;
+  transform: translateY(12px);
+  transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1), transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.js [data-reveal].in {
+  opacity: 1;
+  transform: none;
+}
+
+[data-words] span {
+  transition: color 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.js [data-words] span {
+  color: color-mix(in srgb, var(--ink) 15%, transparent);
+}
+
+.js [data-words] span.on {
+  color: var(--ink);
+}
+
+.js [data-words] span.on.tail {
+  color: var(--ink-3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settle, .rise { animation: none; }
+  .js [data-reveal] { opacity: 1; transform: none; transition: none; }
+  .js [data-words] span { color: var(--ink); }
+}
+
+:root { --peach: #f0712f; }
+.dark { --peach: #ff9a6b; }
+
+[data-chat][data-ai="claude"] [data-for]:not([data-for="claude"]),
+[data-chat][data-ai="chatgpt"] [data-for]:not([data-for="chatgpt"]),
+[data-chat][data-ai="gemini"] [data-for]:not([data-for="gemini"]) {
+  display: none;
+}
+
+[data-chat][data-ai="claude"] [data-ai-tab="claude"],
+[data-chat][data-ai="chatgpt"] [data-ai-tab="chatgpt"],
+[data-chat][data-ai="gemini"] [data-ai-tab="gemini"] {
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 8%);
+}
+
+[data-chat] [data-done] {
+  display: none;
+}
+
+.js [data-chat] [data-step] {
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+.js [data-chat].in [data-step] {
+  animation: rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--d);
+}
+
+.js [data-chat] [data-result] {
+  opacity: 0;
+}
+
+.js [data-chat].in [data-result] {
+  animation: rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) 1.6s both;
+}
+
+.js [data-chat].in [data-running] {
+  animation: vanish 0s linear 1.5s forwards;
+}
+
+.js [data-chat].in [data-done] {
+  display: inline-flex;
+  opacity: 0;
+  animation: appear 0.25s ease-out 1.5s forwards;
+}
+
+.js [data-chat]:not(.in) [data-done] {
+  display: none;
+}
+
+html:not(.js) [data-chat] [data-running] {
+  display: none;
+}
+
+html:not(.js) [data-chat] [data-done] {
+  display: inline-flex;
+}
+
+@keyframes vanish {
+  to { opacity: 0; width: 0; overflow: hidden; display: none; }
+}
+
+@keyframes appear {
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .js [data-chat] [data-step], .js [data-chat] [data-result] { opacity: 1; transform: none; animation: none; }
+  .js [data-chat] [data-running] { display: none; }
+  .js [data-chat] [data-done] { display: inline-flex; opacity: 1; animation: none; }
+}

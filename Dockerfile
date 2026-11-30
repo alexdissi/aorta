@@ -1,10 +1,20 @@
 # syntax=docker/dockerfile:1.7
-#
-# Cross-compiles on the build machine's own CPU (an M-series Mac builds the
-# NAS's x86 image natively, no emulation), and keeps cargo's registry and
-# target dir in BuildKit caches so a code change rebuilds only Aorta itself.
 
-FROM --platform=$BUILDPLATFORM rust:1-slim-bookworm AS build
+FROM --platform=$BUILDPLATFORM oven/bun:1-alpine AS web
+WORKDIR /web
+COPY apps/web/package.json apps/web/bun.lock ./
+RUN --mount=type=cache,target=/root/.bun/install/cache bun install --frozen-lockfile
+COPY apps/web/ ./
+RUN bun run build && find dist -type f \( -name '*.js' -o -name '*.css' -o -name '*.html' -o -name '*.svg' \) -exec gzip -9 -k {} \;
+
+FROM --platform=$BUILDPLATFORM oven/bun:1 AS landing
+WORKDIR /landing
+COPY apps/landing/package.json apps/landing/bun.lock ./
+RUN --mount=type=cache,target=/root/.bun/install/cache bun install --frozen-lockfile
+COPY apps/landing/ ./
+RUN bun run build && find dist -type f \( -name '*.js' -o -name '*.css' -o -name '*.html' -o -name '*.svg' -o -name '*.webmanifest' -o -name '*.txt' \) -exec gzip -9 -k {} \;
+
+FROM --platform=$BUILDPLATFORM rust:1-slim-bookworm AS api
 ARG TARGETARCH
 WORKDIR /src
 RUN set -eux; \
@@ -25,15 +35,17 @@ ENV CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER=x86_64-linux-gnu-gcc \
     CC_aarch64_unknown_linux_gnu=aarch64-linux-gnu-gcc \
     AR_aarch64_unknown_linux_gnu=aarch64-linux-gnu-ar \
     CARGO_INCREMENTAL=0
-COPY . .
+COPY apps/api-legacy/ ./
 RUN --mount=type=cache,target=/usr/local/cargo/registry,sharing=locked \
     --mount=type=cache,target=/src/target,sharing=locked \
     T=$(cat /target) && cargo build --release --locked --target "$T" \
     && cp "target/$T/release/aorta" /aorta
 
 FROM gcr.io/distroless/cc-debian12:nonroot
-COPY --from=build /aorta /usr/local/bin/aorta
-ENV BIND=0.0.0.0:8080
+COPY --from=api /aorta /usr/local/bin/aorta
+COPY --from=web /web/dist /app/web
+COPY --from=landing /landing/dist /app/landing
+ENV BIND=0.0.0.0:8080 STATIC_DIR=/app/web LANDING_DIR=/app/landing
 EXPOSE 8080
 USER nonroot
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 CMD ["/usr/local/bin/aorta", "health"]

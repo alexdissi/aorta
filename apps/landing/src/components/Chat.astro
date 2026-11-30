@@ -1,0 +1,116 @@
+---
+import type { Content } from "../content"
+
+interface Props {
+  c: Content["ai"]
+}
+
+const { c } = Astro.props
+const ais = [
+  { id: "claude", name: "Claude", logo: "/logos/claude.svg" },
+  { id: "chatgpt", name: "ChatGPT", logo: "/logos/openai-dark.svg", dark: "/logos/openai.svg" },
+  { id: "gemini", name: "Gemini", logo: "/logos/gemini.svg" },
+]
+const r = 15
+const circ = 2 * Math.PI * r
+---
+
+<div data-chat data-reveal data-ai="claude" class="overflow-hidden rounded-[26px] border border-line bg-card shadow-[0_30px_70px_rgb(27_23_20/10%)] dark:shadow-[0_30px_70px_rgb(0_0_0/40%)]">
+  <div class="flex items-center gap-3 border-line border-b px-4 py-3 sm:px-5">
+    <div class="flex rounded-full bg-raised p-1" role="tablist">
+      {ais.map((a) => (
+        <button type="button" role="tab" data-ai-tab={a.id} class="ai-tab inline-flex h-8 items-center gap-2 rounded-full px-3 text-[13px] text-ink-2 transition-colors hover:text-ink">
+          {a.dark ? (
+            <><img src={a.logo} alt="" width="15" height="15" class="dark:hidden" /><img src={a.dark} alt="" width="15" height="15" class="hidden dark:block" /></>
+          ) : (
+            <img src={a.logo} alt="" width="15" height="15" />
+          )}
+          <span class="hidden sm:inline">{a.name}</span>
+        </button>
+      ))}
+    </div>
+    <span class="ml-auto inline-flex items-center gap-2 text-[12px] text-ink-3">
+      <span class="size-1.5 rounded-full bg-good"></span>
+      {c.connected}
+    </span>
+  </div>
+
+  <div class="space-y-5 px-4 pt-6 pb-4 sm:px-6">
+    <div data-step style="--d:0ms" class="flex justify-end">
+      <div class="max-w-[80%] rounded-[18px] rounded-br-[6px] bg-raised px-4 py-2.5 text-[15px]">{c.question}</div>
+    </div>
+
+    <div data-step style="--d:450ms" class="overflow-hidden rounded-[14px] border border-line bg-paper">
+      <div class="flex items-center gap-2.5 px-3.5 py-2.5 text-[13px]">
+        <span class="grid size-6 place-items-center rounded-[7px] bg-[#0b0b0e]"><img src="/mark.svg" alt="" width="14" height="14" /></span>
+        <span class="font-medium">Aorta</span>
+        <span class="font-mono text-[12px] text-ink-3">{c.tool}</span>
+        <span class="ml-auto inline-flex items-center gap-1.5 text-[12px] text-ink-3">
+          <span data-running class="inline-flex items-center gap-1.5">
+            <svg width="13" height="13" viewBox="0 0 24 24" class="animate-spin" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-opacity=".25" stroke-width="3" /><path d="M21 12a9 9 0 0 0-9-9" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" /></svg>
+            {c.running}
+          </span>
+          <span data-done class="inline-flex items-center gap-1.5 text-good">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+            {c.done}
+          </span>
+        </span>
+      </div>
+      <dl data-result class="grid grid-cols-2 gap-x-4 gap-y-1.5 border-line border-t px-3.5 py-3 font-mono text-[12px]">
+        {c.result.map(([k, v]) => (
+          <div class="flex justify-between gap-3"><dt class="text-ink-3">{k}</dt><dd class="text-ink">{v}</dd></div>
+        ))}
+      </dl>
+    </div>
+
+    <div class="flex gap-3">
+      <div data-step style="--d:1900ms" class="grid size-8 shrink-0 place-items-center rounded-full border border-line bg-card">
+        {ais.map((a) => (
+          <span data-for={a.id}>
+            {a.dark ? (
+              <><img src={a.logo} alt="" width="16" height="16" class="dark:hidden" /><img src={a.dark} alt="" width="16" height="16" class="hidden dark:block" /></>
+            ) : (
+              <img src={a.logo} alt="" width="16" height="16" />
+            )}
+          </span>
+        ))}
+      </div>
+      <div class="min-w-0 flex-1">
+        <p data-step style="--d:1950ms" class="text-[16px] leading-relaxed"><strong class="font-medium">{c.lead}</strong> {c.answer}</p>
+        <div data-step style="--d:2150ms" class="mt-4 grid grid-cols-3 gap-2">
+          {c.scores.map(([label, value, color]) => (
+            <div class="flex items-center gap-2.5 rounded-[12px] border border-line px-2.5 py-2">
+              <span class="relative shrink-0">
+                <svg width="36" height="36" viewBox="0 0 36 36" class="-rotate-90" aria-hidden="true">
+                  <circle cx="18" cy="18" r={r} fill="none" stroke="var(--line)" stroke-width="3.5" />
+                  <circle cx="18" cy="18" r={r} fill="none" stroke={`var(--${color})`} stroke-width="3.5" stroke-linecap="round" stroke-dasharray={`${(circ * Number(value)) / 100} ${circ}`} />
+                </svg>
+                <span class="num absolute inset-0 grid place-items-center text-[11px]">{value}</span>
+              </span>
+              <span class="truncate text-[12.5px] text-ink-2">{label}</span>
+            </div>
+          ))}
+        </div>
+        <ol class="mt-4 space-y-2">
+          {c.plan.map((p, i) => (
+            <li data-step style={`--d:${2350 + i * 120}ms`} class="flex gap-3 text-[14.5px] text-ink-2">
+              <span class="num mt-px grid size-5 shrink-0 place-items-center rounded-full bg-raised text-[11px] text-ink">{i + 1}</span>
+              {p}
+            </li>
+          ))}
+        </ol>
+      </div>
+    </div>
+  </div>
+
+  <div class="px-4 pb-4 sm:px-6 sm:pb-5">
+    <div class="flex h-12 items-center gap-3 rounded-full border border-line bg-paper pr-1.5 pl-4 text-[14px] text-ink-3">
+      <span class="truncate">
+        {c.composer} {ais.map((a) => <span data-for={a.id}>{a.name}</span>)}…
+      </span>
+      <span class="ml-auto grid size-9 place-items-center rounded-full bg-ink text-paper">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5" /><path d="m5 12 7-7 7 7" /></svg>
+      </span>
+    </div>
+  </div>
+</div>
