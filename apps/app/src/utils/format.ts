@@ -48,9 +48,21 @@ export function deviceName(userAgent: string): string {
 }
 
 export function sleepDuration(totalMinutes: number): string {
-	const hours = Math.floor(totalMinutes / 60);
-	const minutes = String(totalMinutes % 60).padStart(2, "0");
+	const rounded = Math.round(Math.abs(totalMinutes));
+	const hours = Math.floor(rounded / 60);
+	const minutes = String(rounded % 60).padStart(2, "0");
 	return m.sleep_duration({ hours, minutes });
+}
+
+export function hoursTick(totalMinutes: number): string {
+	const hours = Math.floor(totalMinutes / 60);
+	const minutes = Math.round(totalMinutes % 60);
+	return minutes === 0 ? `${hours} h` : `${hours} h ${String(minutes).padStart(2, "0")}`;
+}
+
+export function longDuration(totalMinutes: number): string {
+	if (totalMinutes < 60) return `${Math.round(totalMinutes)} min`;
+	return sleepDuration(totalMinutes);
 }
 
 export function wholeNumber(value: number): string {

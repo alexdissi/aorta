@@ -63,7 +63,11 @@ export function unlinkGoogle(): Promise<void> {
 	return apiDelete("/auth/oauth/google");
 }
 
-export function updateProfile(input: { display_name?: string; locale?: string }): Promise<User> {
+export function updateProfile(input: {
+	display_name?: string;
+	locale?: string;
+	timezone?: string;
+}): Promise<User> {
 	return apiPatch("/me", input, userSchema);
 }
 

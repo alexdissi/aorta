@@ -17,6 +17,7 @@ type User struct {
 	Sex           *string
 	Goals         Goals
 	OnboardedAt   *time.Time
+	Timezone      string
 }
 
 type Goals struct {
@@ -29,6 +30,7 @@ type Goals struct {
 type Patch struct {
 	DisplayName *string
 	Locale      *string
+	Timezone    *string
 }
 
 type Onboarding struct {

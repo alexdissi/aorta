@@ -16,7 +16,12 @@ import { m } from "#/paraglide/messages.js";
 
 type Icon = ComponentType<{ className?: string }>;
 type Item =
-	| { kind: "link"; to: "/" | "/sources" | "/goals" | "/settings"; label: () => string; icon: Icon }
+	| {
+			kind: "link";
+			to: "/" | "/sleep" | "/recovery" | "/activity" | "/sources" | "/goals" | "/settings";
+			label: () => string;
+			icon: Icon;
+	  }
 	| { kind: "soon"; label: () => string; icon: Icon }
 	| { kind: "external"; href: string; label: () => string; icon: Icon };
 
@@ -25,9 +30,9 @@ const GROUPS: { label: () => string; items: Item[] }[] = [
 		label: m.nav_health,
 		items: [
 			{ kind: "link", to: "/", label: m.nav_today, icon: RiHomeSmile2Line },
-			{ kind: "soon", label: m.nav_sleep, icon: RiMoonClearLine },
-			{ kind: "soon", label: m.nav_recovery, icon: RiHeartPulseLine },
-			{ kind: "soon", label: m.nav_activity, icon: RiRunLine },
+			{ kind: "link", to: "/sleep", label: m.nav_sleep, icon: RiMoonClearLine },
+			{ kind: "link", to: "/recovery", label: m.nav_recovery, icon: RiHeartPulseLine },
+			{ kind: "link", to: "/activity", label: m.nav_activity, icon: RiRunLine },
 			{ kind: "soon", label: m.nav_longevity, icon: RiTimerFlashLine },
 		],
 	},

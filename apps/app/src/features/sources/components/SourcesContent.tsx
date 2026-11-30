@@ -1,16 +1,12 @@
-import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
 import { PageLayout } from "#/components/layout/PageLayout";
 import { Panel } from "#/components/Panel";
 import { isSourceKey, type SourceKey, SourceLogo } from "#/components/SourceLogo";
-import { Button } from "#/components/ui/button";
-import { healthConnectUrl } from "#/features/account/services/accountApi";
-import {
-	disconnectHealthMutation,
-	healthProvidersQuery,
-} from "#/features/account/services/accountQueries";
+import { healthProvidersQuery } from "#/features/account/services/accountQueries";
 import { m } from "#/paraglide/messages.js";
 import { timeAgo } from "#/utils/format";
+import { SourceActions, sourceStatus } from "./SourceActions";
 
 const route = getRouteApi("/_app/sources");
 
@@ -49,9 +45,7 @@ function Notice() {
 }
 
 export function SourcesContent() {
-	const qc = useQueryClient();
 	const { data: providers } = useSuspenseQuery(healthProvidersQuery());
-	const disconnect = useMutation(disconnectHealthMutation(qc));
 
 	return (
 		<PageLayout title={m.nav_sources()} description={m.sources_desc()}>
@@ -73,34 +67,19 @@ export function SourcesContent() {
 									<div className="min-w-0 flex-1">
 										<p className="flex items-center gap-2 font-medium text-sm">
 											{provider.name}
-											{connection && (
+											{connection?.status === "active" && (
 												<span className="rounded-md bg-mint px-1.5 py-0.5 font-normal text-[11px] text-mint-foreground">
 													{m.connected()}
 												</span>
 											)}
 										</p>
-										<p className="mt-0.5 truncate text-[13px] text-muted-foreground">
-											{connection
-												? connection.last_synced_at
-													? m.card_synced({ time: timeAgo(connection.last_synced_at) })
-													: m.today_first_sync()
-												: m.not_connected()}
+										<p
+											className={`mt-0.5 truncate text-[13px] ${connection?.status === "reauth_required" || connection?.last_error ? "text-warning-foreground" : "text-muted-foreground"}`}
+										>
+											{sourceStatus(provider, timeAgo)}
 										</p>
 									</div>
-									{connection ? (
-										<Button
-											variant="outline"
-											size="sm"
-											loading={disconnect.isPending}
-											onClick={() => disconnect.mutate(connection.id)}
-										>
-											{m.disconnect()}
-										</Button>
-									) : (
-										<Button size="sm" render={<a href={healthConnectUrl(provider.id)} />}>
-											{m.connect()}
-										</Button>
-									)}
+									<SourceActions provider={provider} />
 								</li>
 							);
 						})}

@@ -13,8 +13,11 @@ import { Route as AppRouteImport } from './routes/_app'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
+import { Route as AppActivityRouteImport } from './routes/_app/activity'
 import { Route as AppGoalsRouteImport } from './routes/_app/goals'
+import { Route as AppRecoveryRouteImport } from './routes/_app/recovery'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
+import { Route as AppSleepRouteImport } from './routes/_app/sleep'
 import { Route as AppSourcesRouteImport } from './routes/_app/sources'
 import { Route as AuthForgotPasswordRouteImport } from './routes/auth/forgot-password'
 import { Route as AuthLoginRouteImport } from './routes/auth/login'
@@ -39,14 +42,29 @@ const AppIndexRoute = AppIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppRoute,
 } as any)
+const AppActivityRoute = AppActivityRouteImport.update({
+  id: '/activity',
+  path: '/activity',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppGoalsRoute = AppGoalsRouteImport.update({
   id: '/goals',
   path: '/goals',
   getParentRoute: () => AppRoute,
 } as any)
+const AppRecoveryRoute = AppRecoveryRouteImport.update({
+  id: '/recovery',
+  path: '/recovery',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppSettingsRoute = AppSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSleepRoute = AppSleepRouteImport.update({
+  id: '/sleep',
+  path: '/sleep',
   getParentRoute: () => AppRoute,
 } as any)
 const AppSourcesRoute = AppSourcesRouteImport.update({
@@ -74,8 +92,11 @@ export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/auth': typeof AuthRouteWithChildren
   '/onboarding': typeof OnboardingRoute
+  '/activity': typeof AppActivityRoute
   '/goals': typeof AppGoalsRoute
+  '/recovery': typeof AppRecoveryRoute
   '/settings': typeof AppSettingsRoute
+  '/sleep': typeof AppSleepRoute
   '/sources': typeof AppSourcesRoute
   '/auth/forgot-password': typeof AuthForgotPasswordRoute
   '/auth/login': typeof AuthLoginRoute
@@ -84,8 +105,11 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/auth': typeof AuthRouteWithChildren
   '/onboarding': typeof OnboardingRoute
+  '/activity': typeof AppActivityRoute
   '/goals': typeof AppGoalsRoute
+  '/recovery': typeof AppRecoveryRoute
   '/settings': typeof AppSettingsRoute
+  '/sleep': typeof AppSleepRoute
   '/sources': typeof AppSourcesRoute
   '/auth/forgot-password': typeof AuthForgotPasswordRoute
   '/auth/login': typeof AuthLoginRoute
@@ -97,8 +121,11 @@ export interface FileRoutesById {
   '/_app': typeof AppRouteWithChildren
   '/auth': typeof AuthRouteWithChildren
   '/onboarding': typeof OnboardingRoute
+  '/_app/activity': typeof AppActivityRoute
   '/_app/goals': typeof AppGoalsRoute
+  '/_app/recovery': typeof AppRecoveryRoute
   '/_app/settings': typeof AppSettingsRoute
+  '/_app/sleep': typeof AppSleepRoute
   '/_app/sources': typeof AppSourcesRoute
   '/auth/forgot-password': typeof AuthForgotPasswordRoute
   '/auth/login': typeof AuthLoginRoute
@@ -111,8 +138,11 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/onboarding'
+    | '/activity'
     | '/goals'
+    | '/recovery'
     | '/settings'
+    | '/sleep'
     | '/sources'
     | '/auth/forgot-password'
     | '/auth/login'
@@ -121,8 +151,11 @@ export interface FileRouteTypes {
   to:
     | '/auth'
     | '/onboarding'
+    | '/activity'
     | '/goals'
+    | '/recovery'
     | '/settings'
+    | '/sleep'
     | '/sources'
     | '/auth/forgot-password'
     | '/auth/login'
@@ -133,8 +166,11 @@ export interface FileRouteTypes {
     | '/_app'
     | '/auth'
     | '/onboarding'
+    | '/_app/activity'
     | '/_app/goals'
+    | '/_app/recovery'
     | '/_app/settings'
+    | '/_app/sleep'
     | '/_app/sources'
     | '/auth/forgot-password'
     | '/auth/login'
@@ -178,6 +214,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/activity': {
+      id: '/_app/activity'
+      path: '/activity'
+      fullPath: '/activity'
+      preLoaderRoute: typeof AppActivityRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/goals': {
       id: '/_app/goals'
       path: '/goals'
@@ -185,11 +228,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppGoalsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/recovery': {
+      id: '/_app/recovery'
+      path: '/recovery'
+      fullPath: '/recovery'
+      preLoaderRoute: typeof AppRecoveryRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/settings': {
       id: '/_app/settings'
       path: '/settings'
       fullPath: '/settings'
       preLoaderRoute: typeof AppSettingsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/sleep': {
+      id: '/_app/sleep'
+      path: '/sleep'
+      fullPath: '/sleep'
+      preLoaderRoute: typeof AppSleepRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/sources': {
@@ -224,15 +281,21 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppRouteChildren {
+  AppActivityRoute: typeof AppActivityRoute
   AppGoalsRoute: typeof AppGoalsRoute
+  AppRecoveryRoute: typeof AppRecoveryRoute
   AppSettingsRoute: typeof AppSettingsRoute
+  AppSleepRoute: typeof AppSleepRoute
   AppSourcesRoute: typeof AppSourcesRoute
   AppIndexRoute: typeof AppIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppActivityRoute: AppActivityRoute,
   AppGoalsRoute: AppGoalsRoute,
+  AppRecoveryRoute: AppRecoveryRoute,
   AppSettingsRoute: AppSettingsRoute,
+  AppSleepRoute: AppSleepRoute,
   AppSourcesRoute: AppSourcesRoute,
   AppIndexRoute: AppIndexRoute,
 }

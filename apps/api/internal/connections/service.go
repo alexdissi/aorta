@@ -19,6 +19,7 @@ const (
 	connectPrefix  = "connect:"
 	connectFlowTTL = 10 * time.Minute
 	revokeTimeout  = 10 * time.Second
+	refreshMargin  = 2 * time.Minute
 )
 
 type Deps struct {
@@ -28,6 +29,7 @@ type Deps struct {
 	Sealer    *secure.Sealer
 	Providers []Provider
 	Log       *slog.Logger
+	Now       func() time.Time
 }
 
 type Service struct {
@@ -38,6 +40,8 @@ type Service struct {
 	providers map[string]Provider
 	order     []string
 	log       *slog.Logger
+	now       func() time.Time
+	connected func(Claim)
 }
 
 func NewService(d Deps) *Service {
@@ -47,7 +51,14 @@ func NewService(d Deps) *Service {
 		providers[p.ID()] = p
 		order = append(order, p.ID())
 	}
-	return &Service{store: d.Store, flows: d.Flows, tx: d.Tx, sealer: d.Sealer, providers: providers, order: order, log: d.Log.With("module", "connections")}
+	return &Service{
+		store: d.Store, flows: d.Flows, tx: d.Tx, sealer: d.Sealer, providers: providers, order: order,
+		log: d.Log.With("module", "connections"), now: d.Now, connected: func(Claim) {},
+	}
+}
+
+func (s *Service) OnConnected(fn func(Claim)) {
+	s.connected = fn
 }
 
 type pendingConnect struct {
@@ -79,7 +90,7 @@ func (s *Service) provider(id string) (Provider, error) {
 }
 
 func (s *Service) Providers(ctx context.Context, userID uuid.UUID) ([]ProviderOutput, error) {
-	live, err := s.store.ListLive(ctx, userID)
+	live, err := s.store.List(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -96,7 +107,7 @@ func (s *Service) Providers(ctx context.Context, userID uuid.UUID) ([]ProviderOu
 }
 
 func (s *Service) List(ctx context.Context, userID uuid.UUID) ([]ConnectionOutput, error) {
-	live, err := s.store.ListLive(ctx, userID)
+	live, err := s.store.List(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -155,11 +166,11 @@ func (s *Service) Finish(ctx context.Context, in Callback) (ConnectionOutput, er
 	}
 	var saved Connection
 	err = s.tx.InTx(ctx, func(ctx context.Context) error {
-		existing, err := s.store.LiveByProvider(ctx, in.UserID, p.ID())
+		existing, err := s.store.ByProvider(ctx, in.UserID, p.ID())
 		switch {
 		case err == nil:
 			saved, err = s.store.Reauthorize(ctx, existing.ID, grant)
-		case errors.Is(err, errNoLiveConnection):
+		case errors.Is(err, errNoConnection):
 			saved, err = s.store.Insert(ctx, in.UserID, p.ID(), grant)
 		}
 		if err != nil {
@@ -170,11 +181,12 @@ func (s *Service) Finish(ctx context.Context, in Callback) (ConnectionOutput, er
 	if err != nil {
 		return ConnectionOutput{}, err
 	}
+	s.connected(Claim{ConnectionID: saved.ID, UserID: saved.UserID, Provider: saved.Provider, Backfilled: saved.BackfilledAt != nil})
 	return toOutput(saved), nil
 }
 
 func (s *Service) Disconnect(ctx context.Context, userID, connectionID uuid.UUID) error {
-	secret, err := s.store.Revoke(ctx, userID, connectionID)
+	secret, err := s.store.Delete(ctx, userID, connectionID)
 	if err != nil {
 		return err
 	}
@@ -183,7 +195,7 @@ func (s *Service) Disconnect(ctx context.Context, userID, connectionID uuid.UUID
 }
 
 func (s *Service) DisconnectAll(ctx context.Context, userID uuid.UUID) error {
-	live, err := s.store.ListLive(ctx, userID)
+	live, err := s.store.List(ctx, userID)
 	if err != nil {
 		return err
 	}
@@ -198,10 +210,10 @@ func (s *Service) DisconnectAll(ctx context.Context, userID uuid.UUID) error {
 
 func (s *Service) revokeAtProvider(ctx context.Context, secret revokedSecret) {
 	p, ok := s.providers[secret.Provider]
-	if !ok || secret.AccessToken == "" {
+	if !ok || secret.AccessToken == nil {
 		return
 	}
-	token, err := s.sealer.Open(secret.AccessToken)
+	token, err := s.sealer.Open(*secret.AccessToken)
 	if secret.RefreshToken != nil {
 		token, err = s.sealer.Open(*secret.RefreshToken)
 	}
@@ -215,4 +227,71 @@ func (s *Service) revokeAtProvider(ctx context.Context, secret revokedSecret) {
 	if err != nil {
 		s.log.WarnContext(ctx, "revoke at health provider", "provider", secret.Provider, "error", err)
 	}
+}
+
+func (s *Service) ClaimDue(ctx context.Context, every, stale time.Duration, limit int) ([]Claim, error) {
+	return s.store.ClaimDue(ctx, claimWindow{Every: every, Stale: stale, Limit: limit})
+}
+
+func (s *Service) Claim(ctx context.Context, userID, connectionID uuid.UUID, stale time.Duration) (Claim, error) {
+	c, err := s.store.ClaimOne(ctx, userID, connectionID, stale)
+	if !errors.Is(err, errNoConnection) {
+		return c, err
+	}
+	status, err := s.store.Status(ctx, userID, connectionID)
+	if err != nil {
+		return Claim{}, err
+	}
+	if status == StatusReauthRequired {
+		return Claim{}, ErrReauthRequired
+	}
+	return Claim{}, ErrSyncRunning
+}
+
+func (s *Service) AccessToken(ctx context.Context, c Claim) (string, error) {
+	sealed, err := s.store.Secret(ctx, c.ConnectionID)
+	if err != nil {
+		return "", err
+	}
+	fresh := sealed.ExpiresAt == nil || sealed.ExpiresAt.After(s.now().Add(refreshMargin))
+	if fresh || sealed.RefreshToken == nil {
+		return s.sealer.Open(sealed.AccessToken)
+	}
+	p, err := s.provider(c.Provider)
+	if err != nil {
+		return "", err
+	}
+	refresh, err := s.sealer.Open(*sealed.RefreshToken)
+	if err != nil {
+		return "", err
+	}
+	grant, err := p.Refresh(ctx, refresh)
+	if errors.Is(err, ErrGrantRevoked) {
+		return "", ErrReauthRequired
+	}
+	if err != nil {
+		return "", err
+	}
+	var rotated *string
+	if grant.RefreshToken != "" {
+		sealedRefresh := s.sealer.Seal(grant.RefreshToken)
+		rotated = &sealedRefresh
+	}
+	err = s.store.SaveSecret(ctx, c.ConnectionID, s.sealer.Seal(grant.AccessToken), rotated, grant.ExpiresAt)
+	if err != nil {
+		return "", err
+	}
+	return grant.AccessToken, nil
+}
+
+func (s *Service) SyncSucceeded(ctx context.Context, c Claim) error {
+	return s.store.FinishSync(ctx, c.ConnectionID, StatusActive, nil)
+}
+
+func (s *Service) SyncFailed(ctx context.Context, c Claim, reason string, reauth bool) error {
+	status := StatusActive
+	if reauth {
+		status = StatusReauthRequired
+	}
+	return s.store.FinishSync(ctx, c.ConnectionID, status, &reason)
 }

@@ -3,7 +3,7 @@ package server_test
 import (
 	"aorta/internal/app"
 	"aorta/internal/auth"
-	"aorta/internal/connections"
+	"aorta/internal/connections/googlehealth"
 	"aorta/internal/platform/database"
 	"aorta/internal/platform/database/dbtest"
 	"aorta/internal/platform/mail"
@@ -25,6 +25,7 @@ import (
 	"time"
 
 	"github.com/labstack/echo/v5"
+	"golang.org/x/oauth2"
 )
 
 const appURL = "http://localhost:8091"
@@ -89,29 +90,6 @@ func (f *fakeOAuth) Profile(_ context.Context, code, _ string) (auth.ExternalPro
 	return f.profiles[code], nil
 }
 
-type fakeHealth struct {
-	mu      sync.Mutex
-	revoked []string
-}
-
-func (f *fakeHealth) ID() string   { return "google_health" }
-func (f *fakeHealth) Name() string { return "Google Health" }
-
-func (f *fakeHealth) AuthURL(state, _ string) string {
-	return "https://health.test/auth?state=" + url.QueryEscape(state)
-}
-
-func (f *fakeHealth) Exchange(_ context.Context, code, _ string) (connections.Grant, error) {
-	return connections.Grant{AccessToken: "access-" + code, RefreshToken: "refresh-" + code, Scopes: []string{"sleep.readonly"}}, nil
-}
-
-func (f *fakeHealth) Revoke(_ context.Context, token string) error {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	f.revoked = append(f.revoked, token)
-	return nil
-}
-
 type harness struct {
 	t      *testing.T
 	e      *echo.Echo
@@ -119,7 +97,7 @@ type harness struct {
 	clock  *clock
 	mail   *mailbox
 	google *fakeOAuth
-	health *fakeHealth
+	health *fakeGoogle
 }
 
 func newHarness(t *testing.T) *harness {
@@ -131,14 +109,23 @@ func newHarness(t *testing.T) *harness {
 		clock:  &clock{t: time.Now().UTC().Truncate(time.Microsecond)},
 		mail:   &mailbox{},
 		google: &fakeOAuth{profiles: map[string]auth.ExternalProfile{}},
-		health: &fakeHealth{},
 	}
+	h.health = newFakeGoogle(t, h.clock.Now)
 	cfg := app.Config{AppURL: appURL, Secret: bytes.Repeat([]byte("k"), 32)}
 	a, err := app.New(cfg, db, slog.New(slog.NewTextHandler(io.Discard, nil)), &app.Overrides{
 		Now:             h.clock.Now,
 		Mail:            h.mail,
 		SignInProviders: []auth.OAuthProvider{h.google},
-		HealthProviders: []connections.Provider{h.health},
+		HealthProviders: []app.HealthProvider{googlehealth.New(googlehealth.Config{
+			ClientID:     "client",
+			ClientSecret: "secret",
+			RedirectURL:  appURL + "/api/connections/google_health/callback",
+			Endpoint:     oauth2.Endpoint{AuthURL: h.health.server.URL + "/auth", TokenURL: h.health.server.URL + "/token", AuthStyle: oauth2.AuthStyleInParams},
+			RevokeURL:    h.health.server.URL + "/revoke",
+			APIBase:      h.health.server.URL + "/v4/users/me",
+			RetryDelay:   time.Millisecond,
+		})},
+		SyncInline: true,
 	})
 	if err != nil {
 		t.Fatal(err)

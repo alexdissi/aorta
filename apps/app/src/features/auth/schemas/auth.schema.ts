@@ -18,6 +18,7 @@ export const userSchema = z.object({
 		zone_minutes: z.number(),
 	}),
 	onboarded: z.boolean(),
+	timezone: z.string(),
 });
 export type User = z.infer<typeof userSchema>;
 

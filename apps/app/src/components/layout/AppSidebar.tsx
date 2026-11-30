@@ -20,7 +20,7 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
 			<div className="min-h-0 flex-1 overflow-y-auto px-2 pt-2 pb-4">
 				<SidebarNav onNavigate={onNavigate} />
 			</div>
-			<div className="space-y-2 p-2">
+			<div className="flex flex-col gap-2 p-2">
 				<SourceStatusCard />
 				<AccountMenu />
 			</div>

@@ -4,6 +4,10 @@ import (
 	"aorta/internal/app"
 	"aorta/internal/auth"
 	"aorta/internal/connections"
+	"aorta/internal/health"
+	"aorta/internal/insights"
+	"aorta/internal/scores"
+	"aorta/internal/syncer"
 	"aorta/internal/users"
 	"context"
 	"net/http"
@@ -48,6 +52,11 @@ func Routes(a *app.App) *echo.Echo {
 		Crypto: limiter(1.0/2, 10),
 	})
 	users.NewHandler(a.Users, a.Authenticator.ClearSession).Bind(api.Group("/me", session))
-	connections.NewHandler(a.Connections, a.Cookies, a.Config.AppURL).Bind(api.Group("/connections", session))
+	sources := api.Group("/connections", session)
+	connections.NewHandler(a.Connections, a.Cookies, a.Config.AppURL).Bind(sources)
+	syncer.NewHandler(a.Sync).Bind(sources, limiter(1.0/10, 3))
+	health.NewHandler(a.Health).Bind(api.Group("/health", session))
+	scores.NewHandler(a.Scores).Bind(api.Group("/scores", session))
+	insights.NewHandler(a.Insights).Bind(api.Group("/insights", session))
 	return e
 }

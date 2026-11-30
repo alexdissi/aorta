@@ -2,6 +2,8 @@ import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { z } from "zod/mini";
 import { AppSidebar } from "#/components/layout/AppSidebar";
 import { MobileBar } from "#/components/layout/MobileBar";
+import { useSyncWatcher } from "#/features/health/hooks/useSyncWatcher";
+import { useTimezoneSync } from "#/features/health/hooks/useTimezoneSync";
 import { requireAuth } from "#/guards/auth";
 
 const appSearchSchema = z.object({
@@ -23,6 +25,8 @@ export const Route = createFileRoute("/_app")({
 });
 
 function AppLayout() {
+	useSyncWatcher();
+	useTimezoneSync();
 	return (
 		<div className="flex min-h-svh bg-background">
 			<AppSidebar />

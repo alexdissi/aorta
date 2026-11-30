@@ -13,6 +13,7 @@ import (
 	"os/signal"
 	"syscall"
 	"time"
+	_ "time/tzdata"
 )
 
 const (
@@ -53,6 +54,7 @@ func run() int {
 		return 1
 	}
 	go a.RunCleanup(ctx, cleanupInterval)
+	go a.Sync.Run(ctx)
 
 	srv := server.New(a)
 	errc := make(chan error, 1)

@@ -18,8 +18,13 @@ cmd/api                     the binary: config, database, migrations, server on 
 internal/app                config.go (six env vars, the rest derives from APP_URL), app.go (composition root), cleanup
 internal/server             routes, request id, access log, same-origin check, rate limits, error handler
 internal/auth               accounts and sign-in: password, passkeys, OAuth providers, sessions, Authenticator
-internal/connections        health data providers linked to an account: OAuth connect, sealed tokens, revoke
-internal/users              the signed-in user: profile, locale, account deletion
+internal/connections        health data providers linked to an account: OAuth connect, sealed tokens, refresh, revoke, sync claims
+internal/connections/googlehealth  Google Health: OAuth, API client (retries, pages, roll-ups), Pull into the common format
+internal/health             the common format and its tables: days, nights, workouts, per-minute heart rate; read API
+internal/syncer             scheduler and manual sync: claim, token, Pull, write, record the outcome
+internal/scores             sleep, effort and recovery against the wearer's own 30-day baseline
+internal/insights           the Sleep, Recovery and Activity pages: debt, regularity, suggested bedtime, vitals against a 60-day normal, training load
+internal/users              the signed-in user: profile, goals, locale, time zone, account deletion
 internal/platform/database  pgx pool, Q(ctx), InTx, RequireTx, timeouts, embedded goose migrations
 internal/platform/flow      short-lived pending steps (codes, OAuth state, WebAuthn ceremonies), one table
 internal/platform/httpx     AppError, Bind + Validate, Identity in the request, cookie jar
@@ -33,7 +38,11 @@ migrations                  goose SQL files, embedded in the binary
 ```
 platform     imports no feature
 auth         imports platform only
-connections  imports platform only (never auth: health data is independent from sign-in)
+connections  imports platform only (never auth: health data is independent from sign-in); googlehealth adds health
+health       imports platform only: stored data never knows its source
+syncer       imports connections and health, and reaches providers through Puller
+scores       imports health, and users through a small interface
+insights     imports health and scores, and users through a small interface
 users        talks to auth and connections through small interfaces in its service.go
 app, server  import everything; nothing imports them
 ```
@@ -61,7 +70,11 @@ One flat package per feature: `models.go` (no json tags), `errors.go` (`httpx.Ap
 
 ## Health connections
 
-`connections.Provider` (`ID`, `Name`, `AuthURL`, `Exchange`, `Revoke`) is the only thing a new source implements. A connection is one live row per (user, provider), reconnecting reuses it; tokens live in `health_connection_secrets`, sealed with AES-GCM under a key derived from `SECRET_KEY`. Health scopes are only ever requested here, never at sign-in. Sources without a server API (Apple Health) will push from a native client authenticated with a bearer session into a provider of their own; the connection row and lifecycle stay the same.
+A source implements `connections.Provider` (`ID`, `Name`, `AuthURL`, `Exchange`, `Refresh`, `Revoke`) and `syncer.Puller` (`Pull(ctx, token, health.Window) (health.Pull, error)`), and is added in `app.go`. A connection is one row per (user, provider), reconnecting reuses it; tokens live in `health_connection_secrets`, sealed with AES-GCM under a key derived from `SECRET_KEY`, refreshed two minutes before they expire. Health scopes are only ever requested here, never at sign-in. Sources without a server API (Apple Health) will push from a native client into a provider of their own; the connection row and lifecycle stay the same.
+
+Sync: `syncer.Run` claims due connections every minute (`FOR UPDATE SKIP LOCKED`, every 20 min, a run older than 15 min counts as dead). The first run pulls 180 days, later runs 10 days, so late data and edits land. Writes are upserts keyed by (connection, day) or (connection, external id): a sync can be replayed without duplicates. A revoked grant sets `reauth_required` and stops scheduling until the user reconnects; any other failure is retried on the next slot. Connecting starts the first sync; `POST /api/connections/:id/sync` starts one by hand. Days are cut at midnight in the user's time zone (`users.timezone`, set by the app).
+
+Google rules (Limited Use): read-only scopes, only the three Google Health ones the screens use; the data serves the user's own dashboard and AI, nothing else; no health value is ever logged; disconnecting deletes the connection and, by cascade, every row it brought; deleting the account deletes everything. The Google Health scopes are restricted: past 100 users the OAuth client needs Google's verification and a yearly CASA security assessment. The OAuth client must list `<APP_URL>/api/connections/google_health/callback` as a redirect URI.
 
 ## Migrations
 
@@ -73,4 +86,4 @@ One file per change, newer than every other, with a Down that undoes it. Never e
 
 ## Tests
 
-Test the paths that matter, end to end, not every function: `internal/server` drives the real router against a fresh database per run (sign-up, reset, Google, sessions and CSRF, passkey gate, health connection, account erasure), `platform/secure` checks the cryptography. Add a test with a feature only when it protects a rule a regression would break silently.
+Test the paths that matter, end to end, not every function: `internal/server` drives the real router against a fresh database per run (sign-up, reset, Google, sessions and CSRF, passkey gate, health connection, Google Health sync against a fake Google server, account erasure), `platform/secure` checks the cryptography. Add a test with a feature only when it protects a rule a regression would break silently.

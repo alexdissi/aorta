@@ -32,7 +32,12 @@ export const passkeysQuery = () =>
 export const sessionsQuery = () =>
 	queryOptions({ queryKey: accountKeys.sessions(), queryFn: listSessions });
 export const healthProvidersQuery = () =>
-	queryOptions({ queryKey: accountKeys.health(), queryFn: listHealthProviders });
+	queryOptions({
+		queryKey: accountKeys.health(),
+		queryFn: listHealthProviders,
+		refetchInterval: (query) =>
+			query.state.data?.some((p) => p.connection?.syncing) ? 3000 : false,
+	});
 
 const fail = (err: Error) => toast.error(err.message);
 const refreshSignIn = (qc: QueryClient) => {
@@ -95,6 +100,7 @@ export const disconnectHealthMutation = (qc: QueryClient) => ({
 	mutationFn: disconnectHealth,
 	onSuccess: () => {
 		void qc.invalidateQueries({ queryKey: accountKeys.health() });
+		qc.removeQueries({ queryKey: ["health"] });
 		toast.success(m.health_disconnected());
 	},
 	onError: fail,

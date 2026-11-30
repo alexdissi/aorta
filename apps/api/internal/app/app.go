@@ -3,11 +3,16 @@ package app
 import (
 	"aorta/internal/auth"
 	"aorta/internal/connections"
+	"aorta/internal/connections/googlehealth"
+	"aorta/internal/health"
+	"aorta/internal/insights"
 	"aorta/internal/platform/database"
 	"aorta/internal/platform/flow"
 	"aorta/internal/platform/httpx"
 	"aorta/internal/platform/mail"
 	"aorta/internal/platform/secure"
+	"aorta/internal/scores"
+	"aorta/internal/syncer"
 	"aorta/internal/users"
 	"context"
 	"fmt"
@@ -24,13 +29,23 @@ type App struct {
 	Authenticator *auth.Authenticator
 	Connections   *connections.Service
 	Users         *users.Service
+	Health        *health.Service
+	Sync          *syncer.Service
+	Scores        *scores.Service
+	Insights      *insights.Service
+}
+
+type HealthProvider interface {
+	connections.Provider
+	syncer.Puller
 }
 
 type Overrides struct {
 	Now             func() time.Time
 	Mail            mail.Sender
 	SignInProviders []auth.OAuthProvider
-	HealthProviders []connections.Provider
+	HealthProviders []HealthProvider
+	SyncInline      bool
 }
 
 func New(cfg Config, db *database.DB, log *slog.Logger, o *Overrides) (*App, error) {
@@ -53,10 +68,14 @@ func New(cfg Config, db *database.DB, log *slog.Logger, o *Overrides) (*App, err
 		mailer = mail.NewLog(log.With("module", "mail"))
 	}
 
-	signIn, health := o.SignInProviders, o.HealthProviders
+	signIn, sources := o.SignInProviders, o.HealthProviders
 	if cfg.GoogleEnabled() {
 		signIn = append(signIn, auth.NewGoogle(cfg.GoogleClientID, cfg.GoogleSecret, cfg.AppURL+"/api/auth/oauth/google/callback"))
-		health = append(health, connections.NewGoogleHealth(cfg.GoogleClientID, cfg.GoogleSecret, cfg.AppURL+"/api/connections/google_health/callback"))
+		sources = append(sources, googlehealth.New(googlehealth.Config{
+			ClientID:     cfg.GoogleClientID,
+			ClientSecret: cfg.GoogleSecret,
+			RedirectURL:  cfg.AppURL + "/api/connections/google_health/callback",
+		}))
 	}
 
 	authSvc, err := auth.NewService(auth.Deps{
@@ -81,14 +100,22 @@ func New(cfg Config, db *database.DB, log *slog.Logger, o *Overrides) (*App, err
 	if err != nil {
 		return nil, fmt.Errorf("create token sealer: %w", err)
 	}
+	providers := make([]connections.Provider, len(sources))
+	pullers := make(map[string]syncer.Puller, len(sources))
+	for i, p := range sources {
+		providers[i] = p
+		pullers[p.ID()] = p
+	}
 	connectionsSvc := connections.NewService(connections.Deps{
 		Store:     connections.NewStore(db, now),
 		Flows:     flows,
 		Tx:        db,
 		Sealer:    sealer,
-		Providers: health,
+		Providers: providers,
 		Log:       log,
+		Now:       now,
 	})
+	healthSvc := health.NewService(health.Deps{Store: health.NewStore(db), Tx: db, Now: now})
 
 	usersSvc := users.NewService(users.Deps{
 		Store:       users.NewStore(db, now),
@@ -96,6 +123,18 @@ func New(cfg Config, db *database.DB, log *slog.Logger, o *Overrides) (*App, err
 		Auth:        authSvc,
 		Connections: connectionsSvc,
 	})
+
+	syncSvc := syncer.NewService(syncer.Deps{
+		Connections: connectionsSvc,
+		Health:      healthSvc,
+		Timezones:   usersSvc,
+		Pullers:     pullers,
+		Log:         log,
+		Now:         now,
+		Inline:      o.SyncInline,
+	})
+	connectionsSvc.OnConnected(syncSvc.OnConnected)
+	scoresSvc := scores.NewService(scores.Deps{Health: healthSvc, Goals: usersSvc})
 
 	return &App{
 		Config:        cfg,
@@ -106,6 +145,10 @@ func New(cfg Config, db *database.DB, log *slog.Logger, o *Overrides) (*App, err
 		Authenticator: auth.NewAuthenticator(authSvc, cookies),
 		Connections:   connectionsSvc,
 		Users:         usersSvc,
+		Health:        healthSvc,
+		Sync:          syncSvc,
+		Scores:        scoresSvc,
+		Insights:      insights.NewService(insights.Deps{Health: healthSvc, Scores: scoresSvc, Profile: usersSvc, Now: now}),
 	}, nil
 }
 

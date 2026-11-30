@@ -5,6 +5,7 @@ import (
 	"aorta/internal/platform/httpx"
 	"context"
 	"strings"
+	"time"
 	"uuid"
 )
 
@@ -44,7 +45,7 @@ func (s *Service) Me(ctx context.Context, userID uuid.UUID) (MeOutput, error) {
 }
 
 func (s *Service) Update(ctx context.Context, userID uuid.UUID, in UpdateInput) (MeOutput, error) {
-	patch := Patch{Locale: in.Locale}
+	patch := Patch{Locale: in.Locale, Timezone: in.Timezone}
 	if in.DisplayName != nil {
 		name := strings.TrimSpace(*in.DisplayName)
 		patch.DisplayName = &name
@@ -72,6 +73,18 @@ func (s *Service) UpdateGoals(ctx context.Context, userID uuid.UUID, in GoalsInp
 	return toMe(u), nil
 }
 
+func (s *Service) Location(ctx context.Context, userID uuid.UUID) (*time.Location, error) {
+	name, err := s.store.Timezone(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	loc, err := time.LoadLocation(name)
+	if err != nil {
+		return time.UTC, nil
+	}
+	return loc, nil
+}
+
 func (s *Service) Delete(ctx context.Context, id httpx.Identity) error {
 	err := s.auth.RequireRecent(id)
 	if err != nil {
@@ -92,4 +105,12 @@ func (s *Service) Delete(ctx context.Context, id httpx.Identity) error {
 		}
 		return s.store.Delete(ctx, id.UserID)
 	})
+}
+
+func (s *Service) ScoreGoals(ctx context.Context, userID uuid.UUID) (sleepMinutes, steps, zoneMinutes int, err error) {
+	u, err := s.store.ByID(ctx, userID)
+	if err != nil {
+		return 0, 0, 0, err
+	}
+	return u.Goals.SleepMinutes, u.Goals.Steps, u.Goals.ZoneMinutes, nil
 }

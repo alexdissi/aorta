@@ -8,9 +8,8 @@ import (
 type Status string
 
 const (
-	StatusActive  Status = "active"
-	StatusError   Status = "error"
-	StatusRevoked Status = "revoked"
+	StatusActive         Status = "active"
+	StatusReauthRequired Status = "reauth_required"
 )
 
 type Connection struct {
@@ -22,6 +21,9 @@ type Connection struct {
 	Scopes            []string
 	ConnectedAt       time.Time
 	LastSyncedAt      *time.Time
+	LastAttemptAt     *time.Time
+	SyncStartedAt     *time.Time
+	BackfilledAt      *time.Time
 	LastError         *string
 }
 
@@ -33,8 +35,21 @@ type Grant struct {
 	ExternalAccountID string
 }
 
+type Claim struct {
+	ConnectionID uuid.UUID
+	UserID       uuid.UUID
+	Provider     string
+	Backfilled   bool
+}
+
+type sealedSecret struct {
+	AccessToken  string
+	RefreshToken *string
+	ExpiresAt    *time.Time
+}
+
 type revokedSecret struct {
 	Provider     string
-	AccessToken  string
+	AccessToken  *string
 	RefreshToken *string
 }

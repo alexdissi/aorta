@@ -8,8 +8,10 @@ import (
 var (
 	ErrUnknownProvider    = httpx.NotFound("unknown_provider", "Unknown health data provider")
 	ErrConnectionNotFound = httpx.NotFound("connection_not_found", "Connection not found")
+	ErrSyncRunning        = httpx.Conflict("sync_running", "A sync is already running for this source")
+	ErrReauthRequired     = httpx.Conflict("reauth_required", "Reconnect this source to keep syncing")
 
-	errNoLiveConnection = errors.New("no live connection")
+	errNoConnection = errors.New("no connection")
 )
 
 type ConnectError string

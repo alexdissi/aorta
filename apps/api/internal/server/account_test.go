@@ -34,8 +34,8 @@ func TestHealthConnection(t *testing.T) {
 		t.Fatalf("reconnecting must reuse the connection, got %d", len(list))
 	}
 	b.do(http.MethodDelete, "/api/connections/"+list[0].ID, nil).expect(http.StatusNoContent)
-	if len(h.health.revoked) != 1 || h.health.revoked[0] != "refresh-two" {
-		t.Fatalf("the grant must be revoked at the provider, got %v", h.health.revoked)
+	if revoked := h.health.revokedTokens(); len(revoked) != 1 || revoked[0] != "refresh-two" {
+		t.Fatalf("the grant must be revoked at the provider, got %v", revoked)
 	}
 }
 

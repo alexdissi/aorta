@@ -31,11 +31,13 @@ export type Session = z.infer<typeof sessionSchema>;
 export const connectionSchema = z.object({
 	id: z.string(),
 	provider: z.string(),
-	status: z.string(),
+	status: z.enum(["active", "reauth_required"]),
 	scopes: z.array(z.string()),
 	connected_at: z.string(),
 	last_synced_at: z.nullable(z.string()),
 	last_error: z.nullable(z.string()),
+	syncing: z.boolean(),
+	backfilled: z.boolean(),
 });
 
 export const healthProviderSchema = z.object({

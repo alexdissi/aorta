@@ -34,6 +34,7 @@ type MeOutput struct {
 	Sex           *string     `json:"sex"`
 	Goals         GoalsOutput `json:"goals"`
 	Onboarded     bool        `json:"onboarded"`
+	Timezone      string      `json:"timezone"`
 }
 
 func toMe(u User) MeOutput {
@@ -54,12 +55,14 @@ func toMe(u User) MeOutput {
 		Sex:           u.Sex,
 		Goals:         GoalsOutput(u.Goals),
 		Onboarded:     u.OnboardedAt != nil,
+		Timezone:      u.Timezone,
 	}
 }
 
 type UpdateInput struct {
 	DisplayName *string `json:"display_name"`
 	Locale      *string `json:"locale"`
+	Timezone    *string `json:"timezone"`
 }
 
 func (in *UpdateInput) Validate(f *httpx.Fields) {
@@ -68,6 +71,12 @@ func (in *UpdateInput) Validate(f *httpx.Fields) {
 	}
 	if in.Locale != nil {
 		f.OneOf("locale", *in.Locale, "fr", "en")
+	}
+	if in.Timezone != nil {
+		_, err := time.LoadLocation(*in.Timezone)
+		if err != nil || *in.Timezone == "" || *in.Timezone == "Local" || len(*in.Timezone) > 64 {
+			f.Add("timezone", "must be an IANA time zone")
+		}
 	}
 }
 

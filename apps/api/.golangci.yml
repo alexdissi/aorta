@@ -22,7 +22,7 @@ linters:
       forbid:
         - pattern: '^os\.(Getenv|LookupEnv)$'
           msg: env vars are read in cmd/api and passed to app.LoadConfig
-        - pattern: '^(auth|connections|users)\.(Store|NewStore)$'
+        - pattern: '^(auth|connections|users|health)\.(Store|NewStore)$'
           msg: a feature reaches another feature through its Service; only internal/app wires Stores
     depguard:
       rules:
@@ -34,6 +34,8 @@ linters:
             - pkg: aorta/internal/connections
               desc: platform code never imports a feature
             - pkg: aorta/internal/users
+              desc: platform code never imports a feature
+            - pkg: aorta/internal/health
               desc: platform code never imports a feature
             - pkg: aorta/internal/app
               desc: platform code never imports the composition root
@@ -53,6 +55,46 @@ linters:
               desc: health connections are independent from sign-in
             - pkg: aorta/internal/users
               desc: users depends on connections, not the reverse
+            - pkg: aorta/internal/app
+              desc: features never import the composition root
+        health:
+          files: ['**/internal/health/**']
+          deny:
+            - pkg: aorta/internal/connections
+              desc: stored health data never depends on where it came from
+            - pkg: aorta/internal/auth
+              desc: health data is independent from sign-in
+            - pkg: aorta/internal/users
+              desc: health data is independent from the profile
+            - pkg: aorta/internal/scores
+              desc: scores read health data, not the reverse
+            - pkg: aorta/internal/app
+              desc: features never import the composition root
+        scores:
+          files: ['**/internal/scores/**']
+          deny:
+            - pkg: aorta/internal/connections
+              desc: scores never know which source measured the data
+            - pkg: aorta/internal/auth
+              desc: scores are independent from sign-in
+            - pkg: aorta/internal/app
+              desc: features never import the composition root
+        insights:
+          files: ['**/internal/insights/**']
+          deny:
+            - pkg: aorta/internal/connections
+              desc: insights never know which source measured the data
+            - pkg: aorta/internal/auth
+              desc: insights are independent from sign-in
+            - pkg: aorta/internal/app
+              desc: features never import the composition root
+        syncer:
+          files: ['**/internal/syncer/**']
+          deny:
+            - pkg: aorta/internal/connections/googlehealth
+              desc: the syncer works with any provider through Puller
+            - pkg: aorta/internal/auth
+              desc: syncing is independent from sign-in
             - pkg: aorta/internal/app
               desc: features never import the composition root
         users:
