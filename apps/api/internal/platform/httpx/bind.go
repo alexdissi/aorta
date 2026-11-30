@@ -53,6 +53,12 @@ func (f *Fields) OneOf(field, value string, allowed ...string) {
 	f.Add(field, "has an invalid value")
 }
 
+func (f *Fields) Range(field string, value, min, max int) {
+	if value < min || value > max {
+		f.Add(field, "is out of range")
+	}
+}
+
 func Bind[T any](c *echo.Context) (T, error) {
 	var req T
 	err := c.Bind(&req)

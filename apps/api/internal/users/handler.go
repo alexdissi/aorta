@@ -20,6 +20,8 @@ func (h *Handler) Bind(g *echo.Group) {
 	g.GET("", h.me)
 	g.PATCH("", h.update)
 	g.DELETE("", h.delete)
+	g.PUT("/onboarding", h.onboarding)
+	g.PUT("/goals", h.goals)
 }
 
 func (h *Handler) me(c *echo.Context) error {
@@ -44,6 +46,38 @@ func (h *Handler) update(c *echo.Context) error {
 		return err
 	}
 	out, err := h.svc.Update(c.Request().Context(), id.UserID, in)
+	if err != nil {
+		return err
+	}
+	return c.JSON(http.StatusOK, out)
+}
+
+func (h *Handler) onboarding(c *echo.Context) error {
+	id, err := httpx.CurrentIdentity(c)
+	if err != nil {
+		return err
+	}
+	in, err := httpx.Bind[OnboardingInput](c)
+	if err != nil {
+		return err
+	}
+	out, err := h.svc.CompleteOnboarding(c.Request().Context(), id.UserID, in)
+	if err != nil {
+		return err
+	}
+	return c.JSON(http.StatusOK, out)
+}
+
+func (h *Handler) goals(c *echo.Context) error {
+	id, err := httpx.CurrentIdentity(c)
+	if err != nil {
+		return err
+	}
+	in, err := httpx.Bind[GoalsInput](c)
+	if err != nil {
+		return err
+	}
+	out, err := h.svc.UpdateGoals(c.Request().Context(), id.UserID, in)
 	if err != nil {
 		return err
 	}

@@ -21,8 +21,19 @@ func TestPasswordAccount(t *testing.T) {
 	h := newHarness(t)
 	old := h.browser()
 	old.signUpWithPassword("ada@example.com", "correct horse battery")
-	if me := old.me(); me["email_verified"] != true {
-		t.Fatalf("sign-up must verify the email: %v", me)
+	if me := old.me(); me["email_verified"] != true || me["onboarded"] != false {
+		t.Fatalf("sign-up must verify the email and leave onboarding to do: %v", me)
+	}
+	goals := map[string]any{"sleep_minutes": 450, "bedtime": "22:30", "steps": 9000, "zone_minutes": 30}
+	old.do(http.MethodPut, "/api/me/onboarding", map[string]any{"display_name": "Ada", "birth_date": "2030-01-01", "goals": goals}).expect(http.StatusBadRequest)
+	old.do(http.MethodPut, "/api/me/onboarding", map[string]any{"display_name": "Ada", "birth_date": "1990-05-12", "sex": "female", "goals": goals}).expect(http.StatusOK)
+	if me := old.me(); me["onboarded"] != true || me["birth_date"] != "1990-05-12" || me["goals"].(map[string]any)["bedtime"] != "22:30" {
+		t.Fatalf("onboarding must be saved: %v", me)
+	}
+	old.do(http.MethodPut, "/api/me/goals", map[string]any{"sleep_minutes": 120, "steps": 9000, "zone_minutes": 30}).expect(http.StatusBadRequest)
+	old.do(http.MethodPut, "/api/me/goals", map[string]any{"sleep_minutes": 510, "steps": 12000, "zone_minutes": 40}).expect(http.StatusOK)
+	if goals := old.me()["goals"].(map[string]any); goals["steps"] != float64(12000) || goals["bedtime"] != nil {
+		t.Fatalf("goals must be updated: %v", goals)
 	}
 
 	b := h.browser()
