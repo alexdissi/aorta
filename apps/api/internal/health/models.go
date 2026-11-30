@@ -1,6 +1,9 @@
 package health
 
-import "time"
+import (
+	"time"
+	"uuid"
+)
 
 const MinutesPerDay = 1440
 
@@ -52,7 +55,27 @@ type SleepSession struct {
 	Stages        []SleepStage
 }
 
+type Split struct {
+	DistanceM     float64 `json:"distance_m"`
+	ActiveSeconds float64 `json:"active_seconds"`
+}
+
+type Zones struct {
+	LightSeconds    int `json:"light"`
+	ModerateSeconds int `json:"moderate"`
+	VigorousSeconds int `json:"vigorous"`
+	PeakSeconds     int `json:"peak"`
+}
+
+type RouteStatus string
+
+const (
+	RouteReady       RouteStatus = "ready"
+	RouteUnavailable RouteStatus = "unavailable"
+)
+
 type Workout struct {
+	ID            uuid.UUID
 	ExternalID    string
 	Day           time.Time
 	Start         time.Time
@@ -65,6 +88,30 @@ type Workout struct {
 	Steps         *int
 	AvgHR         *float64
 	MaxHR         *float64
+	HasGPS        bool
+	ElevationM    *float64
+	Splits        []Split
+	Zones         *Zones
+	RouteStatus   *RouteStatus
+}
+
+type Samples struct {
+	Seconds   []int      `json:"t"`
+	DistanceM []float64  `json:"d"`
+	HeartRate []*int     `json:"hr"`
+	AltitudeM []*float64 `json:"alt"`
+	Latitude  []*float64 `json:"lat"`
+	Longitude []*float64 `json:"lng"`
+}
+
+type Route struct {
+	Polyline string
+	Samples  Samples
+}
+
+type PendingRoute struct {
+	ExternalID string
+	UserID     uuid.UUID
 }
 
 type HeartRateDay struct {

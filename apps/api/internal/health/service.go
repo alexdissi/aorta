@@ -70,6 +70,22 @@ func (s *Service) Workouts(ctx context.Context, userID uuid.UUID, r Range) ([]Wo
 	return s.store.Workouts(ctx, userID, r.From, r.To)
 }
 
+func (s *Service) Workout(ctx context.Context, userID, id uuid.UUID) (Workout, *Route, error) {
+	return s.store.Workout(ctx, userID, id)
+}
+
+func (s *Service) PendingRoutes(ctx context.Context, connectionID uuid.UUID, limit int) ([]PendingRoute, error) {
+	return s.store.PendingRoutes(ctx, connectionID, limit)
+}
+
+func (s *Service) SaveRoute(ctx context.Context, connectionID uuid.UUID, p PendingRoute, route Route) error {
+	return s.store.SaveRoute(ctx, connectionID, p, route)
+}
+
+func (s *Service) MarkRouteUnavailable(ctx context.Context, connectionID uuid.UUID, externalID string) error {
+	return s.store.MarkRouteUnavailable(ctx, connectionID, externalID)
+}
+
 func (s *Service) HeartRate(ctx context.Context, userID uuid.UUID, day time.Time) (HeartRateDay, bool, error) {
 	return s.store.HeartRate(ctx, userID, day)
 }

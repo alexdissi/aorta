@@ -1,9 +1,13 @@
+import { RiRouteLine } from "@remixicon/react";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
 import { PageLayout } from "#/components/layout/PageLayout";
 import { Panel } from "#/components/Panel";
 import { isSourceKey, type SourceKey, SourceLogo } from "#/components/SourceLogo";
+import { Button } from "#/components/ui/button";
+import { healthConnectUrl } from "#/features/account/services/accountApi";
 import { healthProvidersQuery } from "#/features/account/services/accountQueries";
+import { missingLocation } from "#/features/sources/permissions";
 import { m } from "#/paraglide/messages.js";
 import { timeAgo } from "#/utils/format";
 import { SourceActions, sourceStatus } from "./SourceActions";
@@ -51,6 +55,20 @@ export function SourcesContent() {
 		<PageLayout title={m.nav_sources()} description={m.sources_desc()}>
 			<Notice />
 			<div className="space-y-4">
+				{missingLocation(providers) && (
+					<section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border bg-card p-5 shadow-xs/5">
+						<div className="flex max-w-2xl gap-3">
+							<RiRouteLine className="mt-0.5 size-5 shrink-0 text-effort" />
+							<div>
+								<p className="font-medium text-sm">{m.gps_permission_title()}</p>
+								<p className="mt-1 text-muted-foreground text-sm">{m.gps_permission_body()}</p>
+							</div>
+						</div>
+						<Button size="sm" render={<a href={healthConnectUrl("google_health")} />}>
+							{m.route_locked_cta()}
+						</Button>
+					</section>
+				)}
 				<Panel title={m.sources_available()}>
 					<ul className="divide-y">
 						{providers.map((provider) => {

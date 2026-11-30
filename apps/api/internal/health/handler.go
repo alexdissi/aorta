@@ -4,6 +4,7 @@ import (
 	"aorta/internal/platform/httpx"
 	"net/http"
 	"time"
+	"uuid"
 
 	"github.com/labstack/echo/v5"
 )
@@ -20,6 +21,7 @@ func (h *Handler) Bind(g *echo.Group) {
 	g.GET("/days", h.days)
 	g.GET("/sleep", h.sleep)
 	g.GET("/workouts", h.workouts)
+	g.GET("/workouts/:id", h.workout)
 	g.GET("/heart-rate", h.heartRate)
 }
 
@@ -65,6 +67,22 @@ func (h *Handler) workouts(c *echo.Context) error {
 		return err
 	}
 	return list(c, func(r Range) ([]Workout, error) { return h.svc.Workouts(c.Request().Context(), id.UserID, r) }, toWorkout)
+}
+
+func (h *Handler) workout(c *echo.Context) error {
+	id, err := httpx.CurrentIdentity(c)
+	if err != nil {
+		return err
+	}
+	workoutID, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		return ErrWorkoutNotFound
+	}
+	w, route, err := h.svc.Workout(c.Request().Context(), id.UserID, workoutID)
+	if err != nil {
+		return err
+	}
+	return c.JSON(http.StatusOK, toWorkoutDetail(w, route))
 }
 
 func (h *Handler) heartRate(c *echo.Context) error {

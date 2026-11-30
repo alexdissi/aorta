@@ -21,6 +21,7 @@ const (
 	incrementalDays = 10
 	runTimeout      = 10 * time.Minute
 	pruneEvery      = time.Hour
+	routesPerRun    = 20
 )
 
 const (
@@ -31,6 +32,10 @@ const (
 
 type Puller interface {
 	Pull(ctx context.Context, token string, w health.Window) (health.Pull, error)
+}
+
+type RouteFetcher interface {
+	Route(ctx context.Context, token, externalID string) (health.Route, error)
 }
 
 type timezones interface {
@@ -130,7 +135,7 @@ func (s *Service) run(ctx context.Context, c connections.Claim) {
 	started := s.now()
 	log := s.log.With("connection_id", c.ConnectionID, "provider", c.Provider)
 
-	pull, reason, err := s.pull(ctx, c)
+	pull, token, reason, err := s.pull(ctx, c)
 	if err == nil {
 		err = s.health.Write(ctx, c.UserID, c.ConnectionID, pull.Batch)
 		if err != nil {
@@ -145,6 +150,7 @@ func (s *Service) run(ctx context.Context, c connections.Claim) {
 		}
 		return
 	}
+	routes := s.fetchRoutes(ctx, c, token, log)
 	err = s.conns.SyncSucceeded(ctx, c)
 	if err != nil {
 		log.ErrorContext(ctx, "record sync success", "error", err)
@@ -152,25 +158,57 @@ func (s *Service) run(ctx context.Context, c connections.Claim) {
 	}
 	log.InfoContext(ctx, "synced",
 		"backfill", !c.Backfilled,
-		"days", len(pull.Batch.Days), "nights", len(pull.Batch.Sleep), "workouts", len(pull.Batch.Workouts),
+		"days", len(pull.Batch.Days), "nights", len(pull.Batch.Sleep), "workouts", len(pull.Batch.Workouts), "routes", routes,
 		"partial", strings.Join(pull.Partial, ","), "ms", s.now().Sub(started).Milliseconds())
 }
 
-func (s *Service) pull(ctx context.Context, c connections.Claim) (health.Pull, string, error) {
+func (s *Service) fetchRoutes(ctx context.Context, c connections.Claim, token string, log *slog.Logger) int {
+	fetcher, ok := s.pullers[c.Provider].(RouteFetcher)
+	if !ok {
+		return 0
+	}
+	pending, err := s.health.PendingRoutes(ctx, c.ConnectionID, routesPerRun)
+	if err != nil {
+		log.ErrorContext(ctx, "list pending routes", "error", err)
+		return 0
+	}
+	saved := 0
+	for _, p := range pending {
+		route, err := fetcher.Route(ctx, token, p.ExternalID)
+		switch {
+		case errors.Is(err, connections.ErrScopeMissing):
+			return saved
+		case errors.Is(err, connections.ErrNoRoute):
+			err = s.health.MarkRouteUnavailable(ctx, c.ConnectionID, p.ExternalID)
+		case err == nil:
+			err = s.health.SaveRoute(ctx, c.ConnectionID, p, route)
+			if err == nil {
+				saved++
+			}
+		}
+		if err != nil {
+			log.WarnContext(ctx, "fetch route", "error", err)
+			return saved
+		}
+	}
+	return saved
+}
+
+func (s *Service) pull(ctx context.Context, c connections.Claim) (health.Pull, string, string, error) {
 	puller, ok := s.pullers[c.Provider]
 	if !ok {
-		return health.Pull{}, reasonUnavailable, connections.ErrUnknownProvider
+		return health.Pull{}, "", reasonUnavailable, connections.ErrUnknownProvider
 	}
 	token, err := s.conns.AccessToken(ctx, c)
 	if errors.Is(err, connections.ErrReauthRequired) {
-		return health.Pull{}, reasonReauth, err
+		return health.Pull{}, "", reasonReauth, err
 	}
 	if err != nil {
-		return health.Pull{}, reasonUnavailable, err
+		return health.Pull{}, "", reasonUnavailable, err
 	}
 	loc, err := s.tz.Location(ctx, c.UserID)
 	if err != nil {
-		return health.Pull{}, reasonStorage, err
+		return health.Pull{}, "", reasonStorage, err
 	}
 	days := incrementalDays
 	if !c.Backfilled {
@@ -178,10 +216,10 @@ func (s *Service) pull(ctx context.Context, c connections.Claim) (health.Pull, s
 	}
 	pull, err := puller.Pull(ctx, token, health.Window{Days: days, Location: loc, Now: s.now()})
 	if errors.Is(err, connections.ErrGrantRevoked) {
-		return health.Pull{}, reasonReauth, err
+		return health.Pull{}, "", reasonReauth, err
 	}
 	if err != nil {
-		return health.Pull{}, reasonUnavailable, err
+		return health.Pull{}, "", reasonUnavailable, err
 	}
-	return pull, "", nil
+	return pull, token, "", nil
 }

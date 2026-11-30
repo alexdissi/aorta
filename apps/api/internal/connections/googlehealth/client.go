@@ -54,56 +54,9 @@ func (c *client) send(ctx context.Context, token, method, endpoint string, body 
 			return page{}, fmt.Errorf("encode request: %w", err)
 		}
 	}
-	for attempt := 0; ; attempt++ {
-		p, err := c.perform(ctx, token, method, endpoint, payload)
-		apiErr, ok := errors.AsType[*apiError](err)
-		transient := (ok && apiErr.transient()) || (!ok && err != nil && !errors.Is(err, connections.ErrGrantRevoked) && ctx.Err() == nil)
-		if err == nil || !transient || attempt >= maxRetries {
-			return p, err
-		}
-		select {
-		case <-ctx.Done():
-			return page{}, ctx.Err()
-		case <-time.After(c.retryDelay << attempt):
-		}
-	}
-}
-
-func (c *client) perform(ctx context.Context, token, method, endpoint string, payload []byte) (page, error) {
-	var body io.Reader
-	if payload != nil {
-		body = bytes.NewReader(payload)
-	}
-	req, err := http.NewRequestWithContext(ctx, method, endpoint, body)
+	raw, err := c.retry(ctx, token, method, endpoint, payload)
 	if err != nil {
-		return page{}, fmt.Errorf("build request: %w", err)
-	}
-	req.Header.Set("Authorization", "Bearer "+token)
-	req.Header.Set("Accept", "application/json")
-	if payload != nil {
-		req.Header.Set("Content-Type", "application/json")
-	}
-	res, err := c.http.Do(req)
-	if err != nil {
-		return page{}, fmt.Errorf("call google health: %w", err)
-	}
-	defer func() { _ = res.Body.Close() }()
-	raw, err := io.ReadAll(io.LimitReader(res.Body, maxBodyBytes))
-	if err != nil {
-		return page{}, fmt.Errorf("read google health response: %w", err)
-	}
-	if res.StatusCode == http.StatusUnauthorized {
-		return page{}, connections.ErrGrantRevoked
-	}
-	if res.StatusCode < 200 || res.StatusCode > 299 {
-		var envelope struct {
-			Error struct {
-				Message string `json:"message"`
-			} `json:"error"`
-		}
-		_ = json.Unmarshal(raw, &envelope)
-		message, _, _ := strings.Cut(envelope.Error.Message, "\n")
-		return page{}, &apiError{Status: res.StatusCode, Message: message}
+		return page{}, err
 	}
 	var p page
 	if len(bytes.TrimSpace(raw)) == 0 {
@@ -114,6 +67,64 @@ func (c *client) perform(ctx context.Context, token, method, endpoint string, pa
 		return page{}, fmt.Errorf("decode google health response: %w", err)
 	}
 	return p, nil
+}
+
+func (c *client) retry(ctx context.Context, token, method, endpoint string, payload []byte) ([]byte, error) {
+	for attempt := 0; ; attempt++ {
+		raw, err := c.perform(ctx, token, method, endpoint, payload)
+		apiErr, ok := errors.AsType[*apiError](err)
+		permanent := errors.Is(err, connections.ErrGrantRevoked) || errors.Is(err, connections.ErrScopeMissing)
+		transient := (ok && apiErr.transient()) || (!ok && err != nil && !permanent && ctx.Err() == nil)
+		if err == nil || !transient || attempt >= maxRetries {
+			return raw, err
+		}
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-time.After(c.retryDelay << attempt):
+		}
+	}
+}
+
+func (c *client) perform(ctx context.Context, token, method, endpoint string, payload []byte) ([]byte, error) {
+	var body io.Reader
+	if payload != nil {
+		body = bytes.NewReader(payload)
+	}
+	req, err := http.NewRequestWithContext(ctx, method, endpoint, body)
+	if err != nil {
+		return nil, fmt.Errorf("build request: %w", err)
+	}
+	req.Header.Set("Authorization", "Bearer "+token)
+	if payload != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	res, err := c.http.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("call google health: %w", err)
+	}
+	defer func() { _ = res.Body.Close() }()
+	raw, err := io.ReadAll(io.LimitReader(res.Body, maxBodyBytes))
+	if err != nil {
+		return nil, fmt.Errorf("read google health response: %w", err)
+	}
+	if res.StatusCode == http.StatusUnauthorized {
+		return nil, connections.ErrGrantRevoked
+	}
+	if res.StatusCode == http.StatusForbidden && bytes.Contains(raw, []byte("MISSING_OAUTH_SCOPE")) {
+		return nil, connections.ErrScopeMissing
+	}
+	if res.StatusCode < 200 || res.StatusCode > 299 {
+		var envelope struct {
+			Error struct {
+				Message string `json:"message"`
+			} `json:"error"`
+		}
+		_ = json.Unmarshal(raw, &envelope)
+		message, _, _ := strings.Cut(envelope.Error.Message, "\n")
+		return nil, &apiError{Status: res.StatusCode, Message: message}
+	}
+	return raw, nil
 }
 
 type listQuery struct {
@@ -165,4 +176,9 @@ func (c *client) rollup(ctx context.Context, token, dataType string, from, to ti
 		return nil, err
 	}
 	return p.RollupDataPoints, nil
+}
+
+func (c *client) exerciseTcx(ctx context.Context, token, name string) ([]byte, error) {
+	id := name[strings.LastIndex(name, "/")+1:]
+	return c.retry(ctx, token, http.MethodGet, c.base+"/dataTypes/exercise/dataPoints/"+url.PathEscape(id)+":exportExerciseTcx?alt=media", nil)
 }

@@ -74,10 +74,44 @@ type WorkoutOutput struct {
 
 func toWorkout(w Workout) WorkoutOutput {
 	return WorkoutOutput{
-		ID: w.ExternalID, Date: w.Day.Format(time.DateOnly), Start: w.Start, End: w.End, ActivityType: w.ActivityType,
+		ID: w.ID.String(), Date: w.Day.Format(time.DateOnly), Start: w.Start, End: w.End, ActivityType: w.ActivityType,
 		DisplayName: w.DisplayName, ActiveSeconds: w.ActiveSeconds, DistanceM: w.DistanceM, Kcal: w.Kcal,
 		Steps: w.Steps, AvgHR: w.AvgHR, MaxHR: w.MaxHR,
 	}
+}
+
+type SplitOutput struct {
+	DistanceM     float64 `json:"distance_m"`
+	ActiveSeconds float64 `json:"active_seconds"`
+}
+
+type RouteOutput struct {
+	Polyline string  `json:"polyline"`
+	Samples  Samples `json:"samples"`
+}
+
+type WorkoutDetailOutput struct {
+	WorkoutOutput
+	HasGPS      bool          `json:"has_gps"`
+	ElevationM  *float64      `json:"elevation_gain_m"`
+	Splits      []SplitOutput `json:"splits"`
+	Zones       *Zones        `json:"zones"`
+	RouteStatus *RouteStatus  `json:"route_status"`
+	Route       *RouteOutput  `json:"route"`
+}
+
+func toWorkoutDetail(w Workout, route *Route) WorkoutDetailOutput {
+	out := WorkoutDetailOutput{
+		WorkoutOutput: toWorkout(w), HasGPS: w.HasGPS, ElevationM: w.ElevationM, Zones: w.Zones,
+		RouteStatus: w.RouteStatus, Splits: make([]SplitOutput, 0, len(w.Splits)),
+	}
+	for _, sp := range w.Splits {
+		out.Splits = append(out.Splits, SplitOutput(sp))
+	}
+	if route != nil {
+		out.Route = &RouteOutput{Polyline: route.Polyline, Samples: route.Samples}
+	}
+	return out
 }
 
 type HeartRateOutput struct {

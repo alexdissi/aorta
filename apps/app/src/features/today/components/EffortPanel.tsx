@@ -1,4 +1,5 @@
-import { RiRunLine } from "@remixicon/react";
+import { RiArrowRightSLine, RiRunLine } from "@remixicon/react";
+import { Link } from "@tanstack/react-router";
 import { Panel } from "#/components/Panel";
 import type { HealthDay, Workout } from "#/features/health/schemas/health.schema";
 import { m } from "#/paraglide/messages.js";
@@ -52,7 +53,11 @@ export function EffortPanel({
 					))}
 				</dl>
 				{workout && (
-					<div className="mt-4 flex items-center justify-between gap-3 rounded-lg bg-foreground/[0.04] px-3 py-2.5 text-sm">
+					<Link
+						to="/workouts/$id"
+						params={{ id: workout.id }}
+						className="mt-4 flex items-center justify-between gap-3 rounded-lg bg-foreground/[0.04] px-3 py-2.5 text-sm transition-colors hover:bg-foreground/[0.07]"
+					>
 						<span className="truncate">
 							<span className="font-medium">{workout.display_name ?? m.workout()}</span>
 							<span className="text-muted-foreground"> · {shortDay(workout.date)}</span>
@@ -62,7 +67,8 @@ export function EffortPanel({
 							{workout.distance_m != null && ` · ${(workout.distance_m / 1000).toFixed(1)} km`}
 							{workout.avg_hr != null && ` · ${Math.round(workout.avg_hr)} bpm`}
 						</span>
-					</div>
+						<RiArrowRightSLine className="size-4 shrink-0 text-muted-foreground" />
+					</Link>
 				)}
 			</div>
 		</Panel>

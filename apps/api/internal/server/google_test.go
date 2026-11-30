@@ -90,6 +90,11 @@ func (f *fakeGoogle) serve(w http.ResponseWriter, r *http.Request) {
 			writeJSON(w, http.StatusTooManyRequests, map[string]any{"error": map[string]any{"message": "slow down"}})
 			return
 		}
+		if strings.HasSuffix(action, ":exportExerciseTcx") {
+			w.Header().Set("Content-Type", "application/vnd.garmin.tcx+xml")
+			_, _ = w.Write([]byte(fakeTcx))
+			return
+		}
 		if action == "dataPoints:dailyRollUp" {
 			f.rollup(w, r, dataType)
 			return
@@ -226,7 +231,16 @@ func (f *fakeGoogle) list(w http.ResponseWriter, r *http.Request, dataType strin
 			"exerciseType":   "RUNNING",
 			"displayName":    "Footing",
 			"activeDuration": "2040s",
-			"metricsSummary": map[string]any{"distanceMillimeters": "5800000", "caloriesKcal": 410, "averageHeartRateBeatsPerMinute": "146", "maxHeartRateBeatsPerMinute": 171},
+			"metricsSummary": map[string]any{
+				"distanceMillimeters": "5800000", "caloriesKcal": 410, "averageHeartRateBeatsPerMinute": "146", "maxHeartRateBeatsPerMinute": 171,
+				"elevationGainMillimeters": 36294.5,
+				"heartRateZoneDurations":   map[string]any{"lightTime": "0s", "moderateTime": "60s", "vigorousTime": "1380s", "peakTime": "300s"},
+			},
+			"exerciseMetadata": map[string]any{"hasGps": true},
+			"splits": []any{
+				map[string]any{"activeDuration": "312.4s", "splitType": "DISTANCE", "metricsSummary": map[string]any{"distanceMillimeters": 1000000}},
+				map[string]any{"activeDuration": "305s", "splitType": "DISTANCE", "metricsSummary": map[string]any{"distanceMillimeters": 1000000}},
+			},
 		}})
 	case "heart-rate":
 		now := f.now()
@@ -263,3 +277,10 @@ func (f *fakeGoogle) night(wake time.Time) map[string]any {
 		"summary": map[string]any{"minutesAsleep": "450", "minutesAwake": "30"},
 	}}
 }
+
+const fakeTcx = `<?xml version="1.0" encoding="UTF-8"?>
+<TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2"><Activities><Activity Sport="Running"><Lap><Track>
+<Trackpoint><Time>2026-11-30T07:30:00Z</Time><Position><LatitudeDegrees>48.8432</LatitudeDegrees><LongitudeDegrees>2.3650</LongitudeDegrees></Position><AltitudeMeters>34</AltitudeMeters><DistanceMeters>0</DistanceMeters><HeartRateBpm><Value>110</Value></HeartRateBpm></Trackpoint>
+<Trackpoint><Time>2026-11-30T07:35:00Z</Time><Position><LatitudeDegrees>48.8500</LatitudeDegrees><LongitudeDegrees>2.3600</LongitudeDegrees></Position><AltitudeMeters>36</AltitudeMeters><DistanceMeters>1000</DistanceMeters><HeartRateBpm><Value>150</Value></HeartRateBpm></Trackpoint>
+<Trackpoint><Time>2026-11-30T07:40:00Z</Time><Position><LatitudeDegrees>48.8560</LatitudeDegrees><LongitudeDegrees>2.3520</LongitudeDegrees></Position><AltitudeMeters>33</AltitudeMeters><DistanceMeters>2000</DistanceMeters><HeartRateBpm><Value>160</Value></HeartRateBpm></Trackpoint>
+</Track></Lap></Activity></Activities></TrainingCenterDatabase>`

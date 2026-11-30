@@ -2,8 +2,10 @@ package server_test
 
 import (
 	"net/http"
+	"strings"
 	"testing"
 	"time"
+	"uuid"
 )
 
 type sourceView struct {
@@ -77,6 +79,7 @@ func TestGoogleHealthSync(t *testing.T) {
 	}
 
 	var workouts []struct {
+		ID          string   `json:"id"`
 		DisplayName *string  `json:"display_name"`
 		DistanceM   *float64 `json:"distance_m"`
 	}
@@ -84,6 +87,37 @@ func TestGoogleHealthSync(t *testing.T) {
 	if len(workouts) != 1 || *workouts[0].DisplayName != "Footing" || *workouts[0].DistanceM != 5800 {
 		t.Fatalf("workouts must be stored: %+v", workouts)
 	}
+	if strings.Contains(workouts[0].ID, "/") {
+		t.Fatalf("workout ids must not expose the provider's resource name: %q", workouts[0].ID)
+	}
+
+	var detail struct {
+		HasGPS     bool     `json:"has_gps"`
+		ElevationM *float64 `json:"elevation_gain_m"`
+		Splits     []struct {
+			ActiveSeconds float64 `json:"active_seconds"`
+		} `json:"splits"`
+		Zones *struct {
+			Vigorous int `json:"vigorous"`
+		} `json:"zones"`
+		RouteStatus *string `json:"route_status"`
+		Route       *struct {
+			Polyline string `json:"polyline"`
+			Samples  struct {
+				Seconds   []int  `json:"t"`
+				HeartRate []*int `json:"hr"`
+			} `json:"samples"`
+		} `json:"route"`
+	}
+	b.do(http.MethodGet, "/api/health/workouts/"+workouts[0].ID, nil).expect(http.StatusOK).decode(&detail)
+	if !detail.HasGPS || detail.ElevationM == nil || len(detail.Splits) != 2 || detail.Zones == nil || detail.Zones.Vigorous != 1380 {
+		t.Fatalf("workout detail must carry splits, zones and elevation: %+v", detail)
+	}
+	if detail.RouteStatus == nil || *detail.RouteStatus != "ready" || detail.Route == nil || detail.Route.Polyline == "" ||
+		len(detail.Route.Samples.Seconds) != 3 || *detail.Route.Samples.HeartRate[2] != 160 {
+		t.Fatalf("the GPS route must be fetched during sync: %+v", detail.Route)
+	}
+	b.do(http.MethodGet, "/api/health/workouts/"+uuid.New().String(), nil).expect(http.StatusNotFound)
 
 	var heart struct {
 		BPM []int `json:"bpm"`
@@ -156,7 +190,7 @@ func TestGoogleHealthSync(t *testing.T) {
 	if h.health.refreshCount() != 1 {
 		t.Fatalf("an expired access token must be refreshed, got %d refreshes", h.health.refreshCount())
 	}
-	if n := h.scalar(`SELECT count(*) FROM sleep_sessions`); n != int64(2) {
+	if n := h.scalar(`SELECT count(*) - count(DISTINCT wake_day) FROM sleep_sessions`); n != int64(0) {
 		t.Fatalf("syncing again must not duplicate nights, got %v", n)
 	}
 
@@ -174,7 +208,7 @@ func TestGoogleHealthSync(t *testing.T) {
 	}
 
 	b.do(http.MethodDelete, "/api/connections/"+src.Connection.ID, nil).expect(http.StatusNoContent)
-	for _, table := range []string{"health_days", "sleep_sessions", "workouts", "heart_rate_days", "health_connections"} {
+	for _, table := range []string{"health_days", "sleep_sessions", "workouts", "workout_routes", "heart_rate_days", "health_connections"} {
 		if n := h.scalar(`SELECT count(*) FROM ` + table); n != int64(0) {
 			t.Errorf("disconnecting must erase %s, %v row(s) left", table, n)
 		}

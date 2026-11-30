@@ -66,16 +66,26 @@ func (r *Store) Write(ctx context.Context, userID, connectionID uuid.UUID, b Bat
 			s.MinutesLight, s.MinutesDeep, s.MinutesRem, stages)
 	}
 	for _, w := range b.Workouts {
+		splits, err := json.Marshal(nonNilSplits(w.Splits))
+		if err != nil {
+			return fmt.Errorf("encode splits: %w", err)
+		}
+		zones, err := json.Marshal(w.Zones)
+		if err != nil {
+			return fmt.Errorf("encode zones: %w", err)
+		}
 		q.Queue(`INSERT INTO workouts (connection_id, user_id, external_id, day, start_at, end_at, activity_type, display_name,
-			active_seconds, distance_m, kcal, steps, avg_hr, max_hr)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+			active_seconds, distance_m, kcal, steps, avg_hr, max_hr, has_gps, elevation_gain_m, splits, zones)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, NULLIF($18::jsonb, 'null'::jsonb))
 			ON CONFLICT (connection_id, external_id) DO UPDATE SET
 			  day = EXCLUDED.day, start_at = EXCLUDED.start_at, end_at = EXCLUDED.end_at,
 			  activity_type = EXCLUDED.activity_type, display_name = EXCLUDED.display_name,
 			  active_seconds = EXCLUDED.active_seconds, distance_m = EXCLUDED.distance_m, kcal = EXCLUDED.kcal,
-			  steps = EXCLUDED.steps, avg_hr = EXCLUDED.avg_hr, max_hr = EXCLUDED.max_hr, updated_at = now()`,
+			  steps = EXCLUDED.steps, avg_hr = EXCLUDED.avg_hr, max_hr = EXCLUDED.max_hr, has_gps = EXCLUDED.has_gps,
+			  elevation_gain_m = EXCLUDED.elevation_gain_m, splits = EXCLUDED.splits, zones = EXCLUDED.zones,
+			  updated_at = now()`,
 			connectionID, userID, w.ExternalID, w.Day, w.Start, w.End, w.ActivityType, w.DisplayName, w.ActiveSeconds,
-			w.DistanceM, w.Kcal, w.Steps, w.AvgHR, w.MaxHR)
+			w.DistanceM, w.Kcal, w.Steps, w.AvgHR, w.MaxHR, w.HasGPS, w.ElevationM, splits, string(zones))
 	}
 	for _, h := range b.HeartRate {
 		q.Queue(`INSERT INTO heart_rate_days (connection_id, user_id, day, bpm) VALUES ($1, $2, $3, $4)
@@ -154,26 +164,130 @@ func (r *Store) Sleep(ctx context.Context, userID uuid.UUID, from, to time.Time)
 	return out, nil
 }
 
+const workoutColumns = `id, external_id, day, start_at, end_at, activity_type, display_name, active_seconds, distance_m,
+  kcal, steps, avg_hr, max_hr, has_gps, elevation_gain_m, splits, zones, route_status`
+
+func scanWorkout(row pgx.CollectableRow) (Workout, error) {
+	var w Workout
+	var splits, zones []byte
+	err := row.Scan(&w.ID, &w.ExternalID, &w.Day, &w.Start, &w.End, &w.ActivityType, &w.DisplayName, &w.ActiveSeconds,
+		&w.DistanceM, &w.Kcal, &w.Steps, &w.AvgHR, &w.MaxHR, &w.HasGPS, &w.ElevationM, &splits, &zones, &w.RouteStatus)
+	if err != nil {
+		return w, err
+	}
+	if err := json.Unmarshal(splits, &w.Splits); err != nil {
+		return w, fmt.Errorf("decode splits: %w", err)
+	}
+	if len(zones) > 0 {
+		w.Zones = &Zones{}
+		if err := json.Unmarshal(zones, w.Zones); err != nil {
+			return w, fmt.Errorf("decode zones: %w", err)
+		}
+	}
+	return w, nil
+}
+
+func nonNilSplits(s []Split) []Split {
+	if s == nil {
+		return []Split{}
+	}
+	return s
+}
+
 func (r *Store) Workouts(ctx context.Context, userID uuid.UUID, from, to time.Time) ([]Workout, error) {
 	ctx, cancel := context.WithTimeout(ctx, database.ReadTimeout)
 	defer cancel()
 	rows, err := r.db.Q(ctx).Query(ctx,
-		`SELECT external_id, day, start_at, end_at, activity_type, display_name, active_seconds, distance_m, kcal, steps,
-		   avg_hr, max_hr
-		 FROM workouts WHERE user_id = $1 AND day BETWEEN $2 AND $3 ORDER BY start_at DESC`, userID, from, to)
+		`SELECT `+workoutColumns+` FROM workouts WHERE user_id = $1 AND day BETWEEN $2 AND $3 ORDER BY start_at DESC`,
+		userID, from, to)
 	if err != nil {
 		return nil, fmt.Errorf("list workouts: %w", err)
 	}
-	out, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (Workout, error) {
-		var w Workout
-		err := row.Scan(&w.ExternalID, &w.Day, &w.Start, &w.End, &w.ActivityType, &w.DisplayName, &w.ActiveSeconds,
-			&w.DistanceM, &w.Kcal, &w.Steps, &w.AvgHR, &w.MaxHR)
-		return w, err
-	})
+	out, err := pgx.CollectRows(rows, scanWorkout)
 	if err != nil {
 		return nil, fmt.Errorf("scan workouts: %w", err)
 	}
 	return out, nil
+}
+
+func (r *Store) Workout(ctx context.Context, userID, id uuid.UUID) (Workout, *Route, error) {
+	ctx, cancel := context.WithTimeout(ctx, database.ReadTimeout)
+	defer cancel()
+	rows, err := r.db.Q(ctx).Query(ctx, `SELECT `+workoutColumns+` FROM workouts WHERE user_id = $1 AND id = $2`, userID, id)
+	if err != nil {
+		return Workout{}, nil, fmt.Errorf("get workout: %w", err)
+	}
+	w, err := pgx.CollectExactlyOneRow(rows, scanWorkout)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Workout{}, nil, ErrWorkoutNotFound
+	}
+	if err != nil {
+		return Workout{}, nil, fmt.Errorf("scan workout: %w", err)
+	}
+	var route Route
+	var samples []byte
+	err = r.db.Q(ctx).QueryRow(ctx,
+		`SELECT r.polyline, r.samples FROM workout_routes r JOIN workouts w USING (connection_id, external_id)
+		 WHERE w.id = $1 AND r.user_id = $2`, id, userID).Scan(&route.Polyline, &samples)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return w, nil, nil
+	}
+	if err != nil {
+		return Workout{}, nil, fmt.Errorf("get route: %w", err)
+	}
+	if err := json.Unmarshal(samples, &route.Samples); err != nil {
+		return Workout{}, nil, fmt.Errorf("decode samples: %w", err)
+	}
+	return w, &route, nil
+}
+
+func (r *Store) PendingRoutes(ctx context.Context, connectionID uuid.UUID, limit int) ([]PendingRoute, error) {
+	ctx, cancel := context.WithTimeout(ctx, database.ReadTimeout)
+	defer cancel()
+	rows, err := r.db.Q(ctx).Query(ctx,
+		`SELECT external_id, user_id FROM workouts WHERE connection_id = $1 AND has_gps AND route_status IS NULL
+		 ORDER BY start_at DESC LIMIT $2`, connectionID, limit)
+	if err != nil {
+		return nil, fmt.Errorf("list pending routes: %w", err)
+	}
+	out, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (PendingRoute, error) {
+		var p PendingRoute
+		return p, row.Scan(&p.ExternalID, &p.UserID)
+	})
+	if err != nil {
+		return nil, fmt.Errorf("scan pending routes: %w", err)
+	}
+	return out, nil
+}
+
+func (r *Store) SaveRoute(ctx context.Context, connectionID uuid.UUID, p PendingRoute, route Route) error {
+	samples, err := json.Marshal(route.Samples)
+	if err != nil {
+		return fmt.Errorf("encode samples: %w", err)
+	}
+	ctx, cancel := context.WithTimeout(ctx, database.WriteTimeout)
+	defer cancel()
+	var q pgx.Batch
+	q.Queue(`INSERT INTO workout_routes (connection_id, external_id, user_id, polyline, samples) VALUES ($1, $2, $3, $4, $5)
+		ON CONFLICT (connection_id, external_id) DO UPDATE SET polyline = EXCLUDED.polyline, samples = EXCLUDED.samples,
+		  fetched_at = now()`, connectionID, p.ExternalID, p.UserID, route.Polyline, samples)
+	q.Queue(`UPDATE workouts SET route_status = 'ready' WHERE connection_id = $1 AND external_id = $2`, connectionID, p.ExternalID)
+	err = r.db.Q(ctx).SendBatch(ctx, &q).Close()
+	if err != nil {
+		return fmt.Errorf("save route: %w", err)
+	}
+	return nil
+}
+
+func (r *Store) MarkRouteUnavailable(ctx context.Context, connectionID uuid.UUID, externalID string) error {
+	ctx, cancel := context.WithTimeout(ctx, database.WriteTimeout)
+	defer cancel()
+	_, err := r.db.Q(ctx).Exec(ctx,
+		`UPDATE workouts SET route_status = 'unavailable' WHERE connection_id = $1 AND external_id = $2`, connectionID, externalID)
+	if err != nil {
+		return fmt.Errorf("mark route unavailable: %w", err)
+	}
+	return nil
 }
 
 func (r *Store) HeartRate(ctx context.Context, userID uuid.UUID, day time.Time) (HeartRateDay, bool, error) {

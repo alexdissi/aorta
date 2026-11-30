@@ -26,6 +26,9 @@ export function LineChart({
 	format,
 	height = 150,
 	tip,
+	axisLabel = (point) => shortDate(point.date),
+	onHover,
+	area = false,
 }: {
 	points: Point[];
 	lo: number | null;
@@ -34,6 +37,9 @@ export function LineChart({
 	format: (value: number) => string;
 	height?: number;
 	tip: (point: Point) => ReactNode;
+	axisLabel?: (point: Point) => string;
+	onHover?: (index: number | null) => void;
+	area?: boolean;
 }) {
 	const box = useRef<HTMLDivElement>(null);
 	const [hover, setHover] = useState<number | null>(null);
@@ -56,7 +62,13 @@ export function LineChart({
 		const rect = box.current?.getBoundingClientRect();
 		if (!rect) return;
 		const ratio = Math.min(Math.max((e.clientX - rect.left) / rect.width, 0), 1);
-		setHover(Math.round(ratio * (points.length - 1)));
+		const index = Math.round(ratio * (points.length - 1));
+		setHover(index);
+		onHover?.(index);
+	};
+	const onLeave = () => {
+		setHover(null);
+		onHover?.(null);
 	};
 
 	return (
@@ -82,7 +94,7 @@ export function LineChart({
 					className="relative cursor-crosshair"
 					style={{ height }}
 					onPointerMove={onMove}
-					onPointerLeave={() => setHover(null)}
+					onPointerLeave={onLeave}
 				>
 					{ticks.map((t) => (
 						<div
@@ -103,6 +115,14 @@ export function LineChart({
 						className="absolute inset-0 size-full overflow-visible"
 						aria-hidden="true"
 					>
+						{area && (
+							<path
+								d={`${path}L${x(lastIndex)},100L${x(points.findIndex((p) => p.value != null))},100Z`}
+								fill={color}
+								fillOpacity="0.12"
+								stroke="none"
+							/>
+						)}
 						<path
 							d={path}
 							fill="none"
@@ -149,7 +169,7 @@ export function LineChart({
 								transform: k === 0 ? "none" : k === 2 ? "translateX(-100%)" : "translateX(-50%)",
 							}}
 						>
-							{shortDate(points[i].date)}
+							{axisLabel(points[i])}
 						</span>
 					))}
 				</div>

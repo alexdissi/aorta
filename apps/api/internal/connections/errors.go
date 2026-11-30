@@ -12,6 +12,8 @@ var (
 	ErrReauthRequired     = httpx.Conflict("reauth_required", "Reconnect this source to keep syncing")
 
 	errNoConnection = errors.New("no connection")
+	ErrScopeMissing = errors.New("permission not granted")
+	ErrNoRoute      = errors.New("no route recorded")
 )
 
 type ConnectError string

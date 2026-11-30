@@ -309,6 +309,7 @@ func (c *collector) pullWorkouts(ctx context.Context) error {
 			m := v.MetricsSummary.DistanceMillimeters.Value / 1000
 			w.DistanceM = &m
 		}
+		decorate(&w, v)
 		workouts = append(workouts, w)
 	}
 	c.mu.Lock()
@@ -431,4 +432,29 @@ func text(s string) *string {
 		return nil
 	}
 	return &s
+}
+
+func decorate(w *health.Workout, v exercisePayload) {
+	w.HasGPS = v.ExerciseMetadata.HasGPS
+	if g := v.MetricsSummary.ElevationGainMillimeters; g.Valid {
+		m := g.Value / 1000
+		w.ElevationM = &m
+	}
+	if z := v.MetricsSummary.HeartRateZoneDurations; z != nil {
+		w.Zones = &health.Zones{
+			LightSeconds: int(z.Light.Value), ModerateSeconds: int(z.Moderate.Value),
+			VigorousSeconds: int(z.Vigorous.Value), PeakSeconds: int(z.Peak.Value),
+		}
+	}
+	for _, sp := range v.Splits {
+		if sp.SplitType != "" && sp.SplitType != "DISTANCE" {
+			continue
+		}
+		if !sp.ActiveDuration.Valid || !sp.MetricsSummary.DistanceMillimeters.Valid {
+			continue
+		}
+		w.Splits = append(w.Splits, health.Split{
+			DistanceM: sp.MetricsSummary.DistanceMillimeters.Value / 1000, ActiveSeconds: sp.ActiveDuration.Value,
+		})
+	}
 }

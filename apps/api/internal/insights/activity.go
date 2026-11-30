@@ -147,7 +147,7 @@ func computeActivity(in activityInput) ActivityOutput {
 				title = w.ActivityType
 			}
 			out.Workouts = append(out.Workouts, WorkoutOutput{
-				ID: w.ExternalID, Date: dateKey(w.Day), Start: w.Start, Title: title, Type: w.ActivityType, Minutes: workoutMinutes(w),
+				ID: w.ID.String(), Date: dateKey(w.Day), Start: w.Start, Title: title, Type: w.ActivityType, Minutes: workoutMinutes(w),
 				DistanceM: roundPtr(w.DistanceM), Kcal: roundPtr(w.Kcal), AvgHR: roundPtr(w.AvgHR), MaxHR: roundPtr(w.MaxHR),
 			})
 		}

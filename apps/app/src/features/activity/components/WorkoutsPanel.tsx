@@ -1,4 +1,5 @@
 import { RiRunLine } from "@remixicon/react";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { Panel } from "#/components/Panel";
 import { Button } from "#/components/ui/button";
@@ -11,6 +12,7 @@ const DISTANCE = /WALK|RUN|BIK|CYCL|HIK|SWIM|ROW|SKI/;
 
 export function WorkoutsPanel({ data }: { data: ActivityInsights }) {
 	const [all, setAll] = useState(false);
+	const navigate = useNavigate();
 	const shown = all ? data.workouts : data.workouts.slice(0, COLLAPSED);
 	const day = new Intl.DateTimeFormat(getLocale(), {
 		weekday: "short",
@@ -44,9 +46,19 @@ export function WorkoutsPanel({ data }: { data: ActivityInsights }) {
 						</thead>
 						<tbody className="divide-y border-t">
 							{shown.map((w) => (
-								<tr key={w.id}>
+								<tr
+									key={w.id}
+									className="cursor-pointer transition-colors hover:bg-foreground/[0.03]"
+									onClick={() => navigate({ to: "/workouts/$id", params: { id: w.id } })}
+								>
 									<td className="px-4 py-3">
-										<p className="font-medium">{w.title ?? m.workout()}</p>
+										<Link
+											to="/workouts/$id"
+											params={{ id: w.id }}
+											className="font-medium hover:underline"
+										>
+											{w.title ?? m.workout()}
+										</Link>
 										<p className="text-muted-foreground text-xs">
 											{day.format(new Date(`${w.date}T12:00:00Z`))}
 										</p>

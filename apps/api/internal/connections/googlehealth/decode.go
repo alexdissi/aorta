@@ -100,12 +100,29 @@ type exercisePayload struct {
 	DisplayName    string   `json:"displayName"`
 	ActiveDuration num      `json:"activeDuration"`
 	MetricsSummary struct {
-		DistanceMillimeters num `json:"distanceMillimeters"`
-		CaloriesKcal        num `json:"caloriesKcal"`
-		Steps               num `json:"steps"`
-		AverageHeartRate    num `json:"averageHeartRateBeatsPerMinute"`
-		MaxHeartRate        num `json:"maxHeartRateBeatsPerMinute"`
+		DistanceMillimeters      num `json:"distanceMillimeters"`
+		CaloriesKcal             num `json:"caloriesKcal"`
+		Steps                    num `json:"steps"`
+		AverageHeartRate         num `json:"averageHeartRateBeatsPerMinute"`
+		MaxHeartRate             num `json:"maxHeartRateBeatsPerMinute"`
+		ElevationGainMillimeters num `json:"elevationGainMillimeters"`
+		HeartRateZoneDurations   *struct {
+			Light    num `json:"lightTime"`
+			Moderate num `json:"moderateTime"`
+			Vigorous num `json:"vigorousTime"`
+			Peak     num `json:"peakTime"`
+		} `json:"heartRateZoneDurations"`
 	} `json:"metricsSummary"`
+	Splits []struct {
+		ActiveDuration num    `json:"activeDuration"`
+		SplitType      string `json:"splitType"`
+		MetricsSummary struct {
+			DistanceMillimeters num `json:"distanceMillimeters"`
+		} `json:"metricsSummary"`
+	} `json:"splits"`
+	ExerciseMetadata struct {
+		HasGPS bool `json:"hasGps"`
+	} `json:"exerciseMetadata"`
 }
 
 type heartRatePayload struct {
