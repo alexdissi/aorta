@@ -1,6 +1,7 @@
 import {
 	RiExternalLinkLine,
 	RiFlag2Line,
+	RiFootprintLine,
 	RiHeartPulseLine,
 	RiHomeSmile2Line,
 	RiMoonClearLine,
@@ -18,7 +19,16 @@ type Icon = ComponentType<{ className?: string }>;
 type Item =
 	| {
 			kind: "link";
-			to: "/" | "/sleep" | "/recovery" | "/activity" | "/sources" | "/goals" | "/settings";
+			to:
+				| "/"
+				| "/sleep"
+				| "/recovery"
+				| "/activity"
+				| "/workouts"
+				| "/sources"
+				| "/goals"
+				| "/ai"
+				| "/settings";
 			label: () => string;
 			icon: Icon;
 	  }
@@ -32,7 +42,8 @@ const GROUPS: { label: () => string; items: Item[] }[] = [
 			{ kind: "link", to: "/", label: m.nav_today, icon: RiHomeSmile2Line },
 			{ kind: "link", to: "/sleep", label: m.nav_sleep, icon: RiMoonClearLine },
 			{ kind: "link", to: "/recovery", label: m.nav_recovery, icon: RiHeartPulseLine },
-			{ kind: "link", to: "/activity", label: m.nav_activity, icon: RiRunLine },
+			{ kind: "link", to: "/activity", label: m.nav_activity, icon: RiFootprintLine },
+			{ kind: "link", to: "/workouts", label: m.nav_workouts, icon: RiRunLine },
 			{ kind: "soon", label: m.nav_longevity, icon: RiTimerFlashLine },
 		],
 	},
@@ -41,7 +52,7 @@ const GROUPS: { label: () => string; items: Item[] }[] = [
 		items: [
 			{ kind: "link", to: "/sources", label: m.nav_sources, icon: RiPlug2Line },
 			{ kind: "link", to: "/goals", label: m.nav_goals, icon: RiFlag2Line },
-			{ kind: "soon", label: m.nav_ai, icon: RiSparkling2Line },
+			{ kind: "link", to: "/ai", label: m.nav_ai, icon: RiSparkling2Line },
 		],
 	},
 	{
@@ -73,7 +84,7 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
 									<Link
 										to={item.to}
 										onClick={onNavigate}
-										activeOptions={{ exact: true }}
+										activeOptions={{ exact: item.to === "/", includeSearch: false }}
 										className={`${itemClass} text-foreground/80 hover:bg-accent hover:text-foreground data-[status=active]:bg-accent data-[status=active]:font-medium data-[status=active]:text-foreground`}
 									>
 										<item.icon className="size-4 shrink-0 text-muted-foreground" />

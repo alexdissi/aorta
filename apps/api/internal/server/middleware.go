@@ -133,3 +133,14 @@ func securityHeaders() echo.MiddlewareFunc {
 		}
 	}
 }
+
+func keyedLimiter(perSecond float64, burst int, key func(*echo.Context) (string, error)) echo.MiddlewareFunc {
+	return middleware.RateLimiterWithConfig(middleware.RateLimiterConfig{
+		Store: middleware.NewRateLimiterMemoryStoreWithConfig(middleware.RateLimiterMemoryStoreConfig{
+			Rate: perSecond, Burst: burst, ExpiresIn: 10 * time.Minute,
+		}),
+		IdentifierExtractor: key,
+		ErrorHandler:        func(*echo.Context, error) error { return errTooManyRequests },
+		DenyHandler:         func(*echo.Context, string, error) error { return errTooManyRequests },
+	})
+}

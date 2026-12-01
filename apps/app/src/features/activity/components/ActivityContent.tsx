@@ -11,10 +11,10 @@ import { Highlights } from "#/features/insights/components/Highlights";
 import { activityInsightsQuery } from "#/features/insights/services/insightsQueries";
 import { m } from "#/paraglide/messages.js";
 import { getLocale } from "#/paraglide/runtime.js";
-import { wholeNumber } from "#/utils/format";
+import { longDuration, wholeNumber } from "#/utils/format";
 import { ByTypePanel } from "./ByTypePanel";
 import { DayTip } from "./DayTip";
-import { WorkoutsPanel } from "./WorkoutsPanel";
+import { RecentWorkouts } from "./RecentWorkouts";
 
 const route = getRouteApi("/_app/activity");
 
@@ -76,7 +76,10 @@ export function ActivityContent() {
 			? [{ value: stepAvg, label: m.avg_line({ value: wholeNumber(Math.round(stepAvg)) }) }]
 			: []),
 	];
-	const weekShare = Math.round((data.zone_week / Math.max(data.zone_week_goal, 1)) * 100);
+	const zoneDays = data.days.filter((d) => d.zone_minutes != null);
+	const zonePerWeek = zoneDays.length
+		? (zoneDays.reduce((a, d) => a + (d.zone_minutes ?? 0), 0) / zoneDays.length) * 7
+		: 0;
 
 	return (
 		<PageLayout
@@ -87,14 +90,17 @@ export function ActivityContent() {
 			<div className="space-y-4">
 				<StatRow>
 					<StatCard
-						label={m.steps_per_day()}
-						value={data.steps_7 != null ? wholeNumber(Math.round(data.steps_7)) : "—"}
-						detail={m.goal_is({ goal: wholeNumber(data.goals.steps) })}
+						label={m.steps_avg_label()}
+						value={stepAvg != null ? wholeNumber(Math.round(stepAvg)) : "—"}
+						detail={m.vs_goal_over_range({ goal: wholeNumber(data.goals.steps), days })}
 					/>
 					<StatCard
-						label={m.zone_this_week()}
-						value={`${data.zone_week} min`}
-						detail={m.zone_week_detail({ share: weekShare, goal: data.zone_week_goal })}
+						label={m.zone_per_week()}
+						value={`${Math.round(zonePerWeek)} min`}
+						detail={m.zone_week_detail({
+							share: Math.round((zonePerWeek / Math.max(data.zone_week_goal, 1)) * 100),
+							goal: data.zone_week_goal,
+						})}
 					/>
 					<StatCard
 						label={m.training_load()}
@@ -105,7 +111,7 @@ export function ActivityContent() {
 					<StatCard
 						label={m.workouts_title()}
 						value={data.workout_count}
-						detail={m.workout_minutes({ minutes: data.workout_minutes })}
+						detail={m.workouts_over_range({ time: longDuration(data.workout_minutes), days })}
 					/>
 				</StatRow>
 				<Highlights items={data.highlights} />
@@ -140,7 +146,7 @@ export function ActivityContent() {
 					</Panel>
 					<ByTypePanel types={data.by_type} />
 				</div>
-				<WorkoutsPanel data={data} />
+				<RecentWorkouts days={days} />
 			</div>
 		</PageLayout>
 	);

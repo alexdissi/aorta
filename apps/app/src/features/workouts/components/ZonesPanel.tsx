@@ -96,6 +96,7 @@ export function ZonesPanel({
 			)}
 			<ul className="divide-y">
 				{ZONES.map((z, i) => {
+					if (zones[z.key] < 30) return null;
 					const share = zones[z.key] / total;
 					const bpm = range(i);
 					return (

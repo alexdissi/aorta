@@ -1,106 +1,121 @@
-import { useState } from "react";
-import { fullDay } from "#/components/charts/axis";
-import { ChartTip, TipRow, TipTitle } from "#/components/charts/ChartTip";
-import { XAxis } from "#/components/charts/XAxis";
 import type { NightInsight } from "#/features/insights/schemas/insights.schema";
 import { m } from "#/paraglide/messages.js";
+import { getLocale } from "#/paraglide/runtime.js";
 import { sleepDuration } from "#/utils/format";
 
 const START = 20 * 60;
-const SPAN = 16 * 60;
-const TICKS = [0, 4, 8, 12, 16].map((h) => ({
-	at: (h * 60) / SPAN,
-	label: `${String((20 + h) % 24).padStart(2, "0")}:00`,
-}));
+const SPAN = 18 * 60;
+const TICKS = [0, 2, 4, 6, 8, 10, 12, 14, 16, 18];
+const ROWS = 14;
 
 function offset(clock: string): number {
-	const [h, m] = clock.split(":").map(Number);
-	return (h * 60 + m - START + 1440) % 1440;
+	const [h, min] = clock.split(":").map(Number);
+	return (h * 60 + min - START + 1440) % 1440;
 }
+
+const pct = (minutes: number) => `${(minutes / SPAN) * 100}%`;
 
 export function ScheduleChart({
 	nights,
-	height = 240,
+	usualBed,
+	usualWake,
 }: {
 	nights: NightInsight[];
-	height?: number;
+	usualBed: string | null;
+	usualWake: string | null;
 }) {
-	const [hover, setHover] = useState<number | null>(null);
-	const hovered = hover != null ? nights[hover] : null;
-	const gap = nights.length > 20 ? "gap-0.5" : "gap-1.5";
+	const rows = nights.slice(-ROWS).reverse();
+	const day = new Intl.DateTimeFormat(getLocale(), {
+		weekday: "short",
+		day: "numeric",
+		timeZone: "UTC",
+	});
+	const guides = [
+		usualBed ? { at: offset(usualBed), label: m.usual_bedtime({ time: usualBed }) } : null,
+		usualWake ? { at: offset(usualWake), label: m.usual_wake({ time: usualWake }) } : null,
+	].filter((g) => g != null);
+
 	return (
-		<div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3">
-			<div
-				className="relative text-right text-[11px] text-muted-foreground tabular-nums"
-				style={{ height }}
-			>
+		<div className="grid grid-cols-[3.5rem_minmax(0,1fr)_3.5rem] gap-x-3">
+			<span />
+			<span />
+			<span className="text-right text-[11px] text-muted-foreground">{m.night_asleep()}</span>
+			{rows.map((n) => {
+				const bed = n.bed ? offset(n.bed) : null;
+				const wake = n.wake ? offset(n.wake) : null;
+				const drawn = bed != null && wake != null && wake > bed && wake <= SPAN;
+				return (
+					<div key={n.date} className="contents">
+						<span className="py-1.5 text-muted-foreground text-xs first-letter:uppercase">
+							{day.format(new Date(`${n.date}T12:00:00Z`)).replace(".", "")}
+						</span>
+						<div className="relative h-7 border-foreground/[0.06] border-b">
+							{TICKS.map((t) => (
+								<span
+									key={t}
+									className="absolute inset-y-0 w-px bg-foreground/[0.05]"
+									style={{ left: pct(t * 60) }}
+								/>
+							))}
+							{guides.map((g) => (
+								<span
+									key={g.label}
+									className="absolute inset-y-0 border-sleep/50 border-l border-dashed"
+									style={{ left: pct(g.at) }}
+								/>
+							))}
+							{drawn ? (
+								<div
+									className={`group absolute top-1/2 flex h-4 -translate-y-1/2 items-center rounded-full ${n.partial ? "bg-foreground/20" : "bg-sleep/80"}`}
+									style={{ left: pct(bed), width: pct(wake - bed) }}
+									title={
+										n.asleep != null
+											? `${n.bed} → ${n.wake} · ${sleepDuration(n.asleep)}`
+											: undefined
+									}
+								>
+									<span className="absolute right-full mr-1.5 hidden whitespace-nowrap text-[11px] text-muted-foreground tabular-nums sm:block">
+										{n.bed}
+									</span>
+									<span className="absolute left-full ml-1.5 hidden whitespace-nowrap text-[11px] text-muted-foreground tabular-nums sm:block">
+										{n.wake}
+									</span>
+								</div>
+							) : (
+								<span className="absolute inset-0 flex items-center pl-2 text-muted-foreground/60 text-xs">
+									{m.no_night_recorded()}
+								</span>
+							)}
+						</div>
+						<span className="py-1.5 text-right text-xs tabular-nums">
+							{n.asleep == null ? "" : n.partial ? m.partial_short() : sleepDuration(n.asleep)}
+						</span>
+					</div>
+				);
+			})}
+			<span />
+			<div className="relative mt-1.5 h-4 text-[11px] text-muted-foreground tabular-nums">
 				{TICKS.map((t) => (
 					<span
-						key={t.label}
-						className="absolute right-0 -translate-y-1/2"
-						style={{ top: `${t.at * 100}%` }}
+						key={t}
+						className={`absolute -translate-x-1/2 ${t % 4 === 0 ? "" : "max-sm:hidden"}`}
+						style={{ left: pct(t * 60) }}
 					>
-						{t.label}
+						{String((20 + t) % 24).padStart(2, "0")}h
 					</span>
 				))}
-				<span className="invisible block">00:00</span>
 			</div>
-			<div>
-				<div className="relative" style={{ height }} onPointerLeave={() => setHover(null)}>
-					{TICKS.map((t) => (
-						<div
-							key={t.label}
-							className="absolute inset-x-0 border-foreground/[0.07] border-t"
-							style={{ top: `${t.at * 100}%` }}
-						/>
-					))}
-					<div className={`absolute inset-0 flex ${gap}`}>
-						{nights.map((n, i) => {
-							const top = n.bed ? offset(n.bed) : 0;
-							const bottom = n.wake ? offset(n.wake) : 0;
-							const drawn = n.bed && n.wake && bottom > top && bottom <= SPAN;
-							return (
-								<span
-									key={n.date}
-									className="relative flex-1 transition-opacity duration-150"
-									style={{ opacity: hover == null || hover === i ? 1 : 0.4 }}
-									onPointerEnter={() => setHover(i)}
-								>
-									{drawn && (
-										<span
-											className="absolute inset-x-0 rounded-[3px] bg-sleep/70"
-											style={{
-												top: `${(top / SPAN) * 100}%`,
-												height: `${((bottom - top) / SPAN) * 100}%`,
-											}}
-										/>
-									)}
-								</span>
-							);
-						})}
-					</div>
-					{hover != null && hovered && (
-						<ChartTip
-							left={((hover + 0.5) / nights.length) * 100}
-							top={hovered.bed ? (offset(hovered.bed) / SPAN) * 100 : 50}
-						>
-							<TipTitle>{fullDay(hovered.date)}</TipTitle>
-							{hovered.bed && hovered.wake ? (
-								<>
-									<TipRow label={m.bedtime()} value={hovered.bed} />
-									<TipRow label={m.wake_time()} value={hovered.wake} />
-									{hovered.asleep != null && (
-										<TipRow label={m.night_asleep()} value={sleepDuration(hovered.asleep)} />
-									)}
-								</>
-							) : (
-								<p className="text-muted-foreground">{m.no_night_recorded()}</p>
-							)}
-						</ChartTip>
-					)}
-				</div>
-				<XAxis dates={nights.map((n) => n.date)} gap={gap} />
+			<span />
+			<span />
+			<div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-muted-foreground text-xs">
+				{guides.map((g) => (
+					<span key={g.label} className="flex items-center gap-1.5">
+						<span className="h-3 border-sleep border-l border-dashed" />
+						{g.label}
+					</span>
+				))}
 			</div>
+			<span />
 		</div>
 	);
 }

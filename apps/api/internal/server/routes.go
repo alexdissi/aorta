@@ -6,6 +6,7 @@ import (
 	"aorta/internal/connections"
 	"aorta/internal/health"
 	"aorta/internal/insights"
+	"aorta/internal/mcp"
 	"aorta/internal/scores"
 	"aorta/internal/syncer"
 	"aorta/internal/users"
@@ -44,6 +45,11 @@ func Routes(a *app.App) *echo.Echo {
 		return c.JSON(http.StatusOK, map[string]string{"status": "ok"})
 	})
 
+	mcpHandler := mcp.NewHandler(a.MCP, a.Log)
+	public := e.Group("/api")
+	mcpHandler.BindDiscovery(e, public)
+	mcpHandler.BindPublic(public, limiter(1.0/5, 10), keyedLimiter(5, 30, mcp.GrantKey))
+
 	api := e.Group("/api", sameOrigin(a.Config.AppURL))
 	session := a.Authenticator.Required()
 
@@ -58,5 +64,7 @@ func Routes(a *app.App) *echo.Echo {
 	health.NewHandler(a.Health).Bind(api.Group("/health", session))
 	scores.NewHandler(a.Scores).Bind(api.Group("/scores", session))
 	insights.NewHandler(a.Insights).Bind(api.Group("/insights", session))
+	mcpHandler.BindConsent(api.Group("", session))
+	mcpHandler.BindConnections(api.Group("/ai", session))
 	return e
 }

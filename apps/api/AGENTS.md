@@ -24,6 +24,7 @@ internal/health             the common format and its tables: days, nights, work
 internal/syncer             scheduler and manual sync: claim, token, Pull, write, record the outcome
 internal/scores             sleep, effort and recovery against the wearer's own 30-day baseline
 internal/insights           the Sleep, Recovery and Activity pages: debt, regularity, suggested bedtime, vitals against a 60-day normal, training load
+internal/mcp                AI apps (Claude, ChatGPT): OAuth 2.1 server with discovery, dynamic registration, PKCE and rotating tokens, consent, read-only MCP tools over health, scores and insights
 internal/users              the signed-in user: profile, goals, locale, time zone, account deletion
 internal/platform/database  pgx pool, Q(ctx), InTx, RequireTx, timeouts, embedded goose migrations
 internal/platform/flow      short-lived pending steps (codes, OAuth state, WebAuthn ceremonies), one table
@@ -43,11 +44,20 @@ health       imports platform only: stored data never knows its source
 syncer       imports connections and health, and reaches providers through Puller
 scores       imports health, and users through a small interface
 insights     imports health and scores, and users through a small interface
+mcp          imports health, scores, insights and users to answer tools; never auth or connections
 users        talks to auth and connections through small interfaces in its service.go
 app, server  import everything; nothing imports them
 ```
 
 `users` owns the account lifecycle that spans features: deletion disconnects every health provider (network, outside any transaction), then forgets the email-keyed auth state and deletes the row in one transaction; every table cascades on `users`.
+
+## AI apps (MCP)
+
+- Issuer is `APP_URL + /api`, the resource is `APP_URL + /api/mcp`. Discovery is served at the root `/.well-known/*` (with the `/api` suffix forms) and under `/api/.well-known/*`, so it works whether or not the proxy forwards the root.
+- `/api/oauth/register`, `/api/oauth/token` and `/api/mcp` are mounted outside `sameOrigin`: AI servers call them server to server. `/api/mcp` is bearer only and rate limited per grant.
+- A grant is one user and one client. Codes last 5 minutes, access tokens 1 hour, refresh tokens 60 days and rotate. A spent code or refresh token presented again revokes the whole grant.
+- The consent page is the app route `/app/oauth/consent`. A request binds to the first signed-in user who views it.
+- Tools are read-only and never return GPS coordinates, email or source tokens. Claude is added with the prefilled link `claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Aorta&connectorUrl=…`.
 
 ## Feature pattern
 

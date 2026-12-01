@@ -97,6 +97,15 @@ linters:
               desc: syncing is independent from sign-in
             - pkg: aorta/internal/app
               desc: features never import the composition root
+        mcp:
+          files: ['**/internal/mcp/**']
+          deny:
+            - pkg: aorta/internal/connections
+              desc: AI apps read stored data, never the source that measured it
+            - pkg: aorta/internal/auth
+              desc: AI connections use their own OAuth tokens, not sign-in sessions
+            - pkg: aorta/internal/app
+              desc: features never import the composition root
         users:
           files: ['**/internal/users/**', '!**/*_test.go']
           deny:

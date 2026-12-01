@@ -32,6 +32,7 @@ export const sleepInsightsSchema = z.object({
 			efficiency: n,
 			score: n,
 			parts: z.optional(sleepPartsSchema),
+			partial: z.optional(z.boolean()),
 			bed: s,
 			wake: s,
 		}),

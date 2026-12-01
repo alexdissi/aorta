@@ -6,6 +6,7 @@ import (
 	"aorta/internal/connections/googlehealth"
 	"aorta/internal/health"
 	"aorta/internal/insights"
+	"aorta/internal/mcp"
 	"aorta/internal/platform/database"
 	"aorta/internal/platform/flow"
 	"aorta/internal/platform/httpx"
@@ -33,6 +34,7 @@ type App struct {
 	Sync          *syncer.Service
 	Scores        *scores.Service
 	Insights      *insights.Service
+	MCP           *mcp.Service
 }
 
 type HealthProvider interface {
@@ -135,6 +137,15 @@ func New(cfg Config, db *database.DB, log *slog.Logger, o *Overrides) (*App, err
 	})
 	connectionsSvc.OnConnected(syncSvc.OnConnected)
 	scoresSvc := scores.NewService(scores.Deps{Health: healthSvc, Goals: usersSvc})
+	insightsSvc := insights.NewService(insights.Deps{Health: healthSvc, Scores: scoresSvc, Profile: usersSvc, Now: now})
+	mcpSvc := mcp.NewService(mcp.Deps{
+		Store:  mcp.NewStore(db, now),
+		Tx:     db,
+		Data:   &mcp.Data{Health: healthSvc, Scores: scoresSvc, Insights: insightsSvc, Users: usersSvc, Now: now},
+		Origin: cfg.origin(),
+		Log:    log,
+		Now:    now,
+	})
 
 	return &App{
 		Config:        cfg,
@@ -148,7 +159,8 @@ func New(cfg Config, db *database.DB, log *slog.Logger, o *Overrides) (*App, err
 		Health:        healthSvc,
 		Sync:          syncSvc,
 		Scores:        scoresSvc,
-		Insights:      insights.NewService(insights.Deps{Health: healthSvc, Scores: scoresSvc, Profile: usersSvc, Now: now}),
+		Insights:      insightsSvc,
+		MCP:           mcpSvc,
 	}, nil
 }
 
@@ -159,6 +171,10 @@ func (a *App) RunCleanup(ctx context.Context, every time.Duration) {
 		err := a.Auth.Cleanup(ctx)
 		if err != nil && ctx.Err() == nil {
 			a.Log.ErrorContext(ctx, "cleanup expired auth state", "error", err)
+		}
+		err = a.MCP.Purge(ctx)
+		if err != nil && ctx.Err() == nil {
+			a.Log.ErrorContext(ctx, "cleanup expired mcp state", "error", err)
 		}
 		select {
 		case <-ctx.Done():

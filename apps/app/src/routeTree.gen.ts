@@ -14,6 +14,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppActivityRouteImport } from './routes/_app/activity'
+import { Route as AppAiRouteImport } from './routes/_app/ai'
 import { Route as AppGoalsRouteImport } from './routes/_app/goals'
 import { Route as AppRecoveryRouteImport } from './routes/_app/recovery'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
@@ -22,6 +23,8 @@ import { Route as AppSourcesRouteImport } from './routes/_app/sources'
 import { Route as AuthForgotPasswordRouteImport } from './routes/auth/forgot-password'
 import { Route as AuthLoginRouteImport } from './routes/auth/login'
 import { Route as AuthRegisterRouteImport } from './routes/auth/register'
+import { Route as OauthConsentRouteImport } from './routes/oauth.consent'
+import { Route as AppWorkoutsIndexRouteImport } from './routes/_app/workouts.index'
 import { Route as AppWorkoutsIdRouteImport } from './routes/_app/workouts.$id'
 
 const AppRoute = AppRouteImport.update({
@@ -46,6 +49,11 @@ const AppIndexRoute = AppIndexRouteImport.update({
 const AppActivityRoute = AppActivityRouteImport.update({
   id: '/activity',
   path: '/activity',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAiRoute = AppAiRouteImport.update({
+  id: '/ai',
+  path: '/ai',
   getParentRoute: () => AppRoute,
 } as any)
 const AppGoalsRoute = AppGoalsRouteImport.update({
@@ -88,6 +96,16 @@ const AuthRegisterRoute = AuthRegisterRouteImport.update({
   path: '/register',
   getParentRoute: () => AuthRoute,
 } as any)
+const OauthConsentRoute = OauthConsentRouteImport.update({
+  id: '/oauth/consent',
+  path: '/oauth/consent',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppWorkoutsIndexRoute = AppWorkoutsIndexRouteImport.update({
+  id: '/workouts/',
+  path: '/workouts/',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppWorkoutsIdRoute = AppWorkoutsIdRouteImport.update({
   id: '/workouts/$id',
   path: '/workouts/$id',
@@ -99,6 +117,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRouteWithChildren
   '/onboarding': typeof OnboardingRoute
   '/activity': typeof AppActivityRoute
+  '/ai': typeof AppAiRoute
   '/goals': typeof AppGoalsRoute
   '/recovery': typeof AppRecoveryRoute
   '/settings': typeof AppSettingsRoute
@@ -107,12 +126,15 @@ export interface FileRoutesByFullPath {
   '/auth/forgot-password': typeof AuthForgotPasswordRoute
   '/auth/login': typeof AuthLoginRoute
   '/auth/register': typeof AuthRegisterRoute
+  '/oauth/consent': typeof OauthConsentRoute
   '/workouts/$id': typeof AppWorkoutsIdRoute
+  '/workouts/': typeof AppWorkoutsIndexRoute
 }
 export interface FileRoutesByTo {
   '/auth': typeof AuthRouteWithChildren
   '/onboarding': typeof OnboardingRoute
   '/activity': typeof AppActivityRoute
+  '/ai': typeof AppAiRoute
   '/goals': typeof AppGoalsRoute
   '/recovery': typeof AppRecoveryRoute
   '/settings': typeof AppSettingsRoute
@@ -121,8 +143,10 @@ export interface FileRoutesByTo {
   '/auth/forgot-password': typeof AuthForgotPasswordRoute
   '/auth/login': typeof AuthLoginRoute
   '/auth/register': typeof AuthRegisterRoute
+  '/oauth/consent': typeof OauthConsentRoute
   '/': typeof AppIndexRoute
   '/workouts/$id': typeof AppWorkoutsIdRoute
+  '/workouts': typeof AppWorkoutsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -130,6 +154,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRouteWithChildren
   '/onboarding': typeof OnboardingRoute
   '/_app/activity': typeof AppActivityRoute
+  '/_app/ai': typeof AppAiRoute
   '/_app/goals': typeof AppGoalsRoute
   '/_app/recovery': typeof AppRecoveryRoute
   '/_app/settings': typeof AppSettingsRoute
@@ -138,8 +163,10 @@ export interface FileRoutesById {
   '/auth/forgot-password': typeof AuthForgotPasswordRoute
   '/auth/login': typeof AuthLoginRoute
   '/auth/register': typeof AuthRegisterRoute
+  '/oauth/consent': typeof OauthConsentRoute
   '/_app/': typeof AppIndexRoute
   '/_app/workouts/$id': typeof AppWorkoutsIdRoute
+  '/_app/workouts/': typeof AppWorkoutsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -148,6 +175,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/onboarding'
     | '/activity'
+    | '/ai'
     | '/goals'
     | '/recovery'
     | '/settings'
@@ -156,12 +184,15 @@ export interface FileRouteTypes {
     | '/auth/forgot-password'
     | '/auth/login'
     | '/auth/register'
+    | '/oauth/consent'
     | '/workouts/$id'
+    | '/workouts/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/auth'
     | '/onboarding'
     | '/activity'
+    | '/ai'
     | '/goals'
     | '/recovery'
     | '/settings'
@@ -170,14 +201,17 @@ export interface FileRouteTypes {
     | '/auth/forgot-password'
     | '/auth/login'
     | '/auth/register'
+    | '/oauth/consent'
     | '/'
     | '/workouts/$id'
+    | '/workouts'
   id:
     | '__root__'
     | '/_app'
     | '/auth'
     | '/onboarding'
     | '/_app/activity'
+    | '/_app/ai'
     | '/_app/goals'
     | '/_app/recovery'
     | '/_app/settings'
@@ -186,14 +220,17 @@ export interface FileRouteTypes {
     | '/auth/forgot-password'
     | '/auth/login'
     | '/auth/register'
+    | '/oauth/consent'
     | '/_app/'
     | '/_app/workouts/$id'
+    | '/_app/workouts/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   AuthRoute: typeof AuthRouteWithChildren
   OnboardingRoute: typeof OnboardingRoute
+  OauthConsentRoute: typeof OauthConsentRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -231,6 +268,13 @@ declare module '@tanstack/react-router' {
       path: '/activity'
       fullPath: '/activity'
       preLoaderRoute: typeof AppActivityRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/ai': {
+      id: '/_app/ai'
+      path: '/ai'
+      fullPath: '/ai'
+      preLoaderRoute: typeof AppAiRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/goals': {
@@ -289,6 +333,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthRegisterRouteImport
       parentRoute: typeof AuthRoute
     }
+    '/oauth/consent': {
+      id: '/oauth/consent'
+      path: '/oauth/consent'
+      fullPath: '/oauth/consent'
+      preLoaderRoute: typeof OauthConsentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_app/workouts/': {
+      id: '/_app/workouts/'
+      path: '/workouts'
+      fullPath: '/workouts/'
+      preLoaderRoute: typeof AppWorkoutsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/workouts/$id': {
       id: '/_app/workouts/$id'
       path: '/workouts/$id'
@@ -301,6 +359,7 @@ declare module '@tanstack/react-router' {
 
 interface AppRouteChildren {
   AppActivityRoute: typeof AppActivityRoute
+  AppAiRoute: typeof AppAiRoute
   AppGoalsRoute: typeof AppGoalsRoute
   AppRecoveryRoute: typeof AppRecoveryRoute
   AppSettingsRoute: typeof AppSettingsRoute
@@ -308,10 +367,12 @@ interface AppRouteChildren {
   AppSourcesRoute: typeof AppSourcesRoute
   AppIndexRoute: typeof AppIndexRoute
   AppWorkoutsIdRoute: typeof AppWorkoutsIdRoute
+  AppWorkoutsIndexRoute: typeof AppWorkoutsIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppActivityRoute: AppActivityRoute,
+  AppAiRoute: AppAiRoute,
   AppGoalsRoute: AppGoalsRoute,
   AppRecoveryRoute: AppRecoveryRoute,
   AppSettingsRoute: AppSettingsRoute,
@@ -319,6 +380,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppSourcesRoute: AppSourcesRoute,
   AppIndexRoute: AppIndexRoute,
   AppWorkoutsIdRoute: AppWorkoutsIdRoute,
+  AppWorkoutsIndexRoute: AppWorkoutsIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
@@ -341,6 +403,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   AuthRoute: AuthRouteWithChildren,
   OnboardingRoute: OnboardingRoute,
+  OauthConsentRoute: OauthConsentRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

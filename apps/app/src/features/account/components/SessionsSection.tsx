@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import { Button } from "#/components/ui/button";
 import {
 	revokeOtherSessionsMutation,
@@ -9,16 +10,21 @@ import { m } from "#/paraglide/messages.js";
 import { deviceName, timeAgo } from "#/utils/format";
 import { SettingsRow, SettingsSection } from "./SettingsSection";
 
+const VISIBLE = 3;
+
 export function SessionsSection() {
 	const qc = useQueryClient();
 	const { data: sessions } = useSuspenseQuery(sessionsQuery());
 	const revoke = useMutation(revokeSessionMutation(qc));
 	const revokeOthers = useMutation(revokeOtherSessionsMutation(qc));
 	const others = sessions.filter((s) => !s.current).length;
+	const [expanded, setExpanded] = useState(false);
+	const ordered = [...sessions].sort((a, b) => Number(b.current) - Number(a.current));
+	const shown = expanded ? ordered : ordered.slice(0, VISIBLE);
 
 	return (
 		<SettingsSection title={m.devices_title()} description={m.devices_desc()}>
-			{sessions.map((session) => (
+			{shown.map((session) => (
 				<SettingsRow
 					key={session.id}
 					title={
@@ -46,6 +52,15 @@ export function SessionsSection() {
 					}
 				/>
 			))}
+			{ordered.length > VISIBLE && (
+				<button
+					type="button"
+					onClick={() => setExpanded((v) => !v)}
+					className="w-full px-4 py-3 text-left text-muted-foreground text-sm transition-colors hover:text-foreground"
+				>
+					{expanded ? m.show_less() : m.show_other_devices({ count: ordered.length - VISIBLE })}
+				</button>
+			)}
 			{others > 0 && (
 				<div className="px-4 py-3">
 					<Button

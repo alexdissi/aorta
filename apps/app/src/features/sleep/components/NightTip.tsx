@@ -15,6 +15,18 @@ export function NightTip({ night, goal }: { night: NightInsight; goal: number })
 			</>
 		);
 	}
+	if (night.partial) {
+		return (
+			<>
+				<TipTitle>{fullDay(night.date)}</TipTitle>
+				<TipRow label={m.night_asleep()} value={sleepDuration(night.asleep)} />
+				{night.bed && night.wake && (
+					<TipRow label={m.schedule_title()} value={`${night.bed} → ${night.wake}`} />
+				)}
+				<p className="mt-1 max-w-56 whitespace-normal text-muted-foreground">{m.night_partial()}</p>
+			</>
+		);
+	}
 	const gap = night.asleep - goal;
 	return (
 		<>

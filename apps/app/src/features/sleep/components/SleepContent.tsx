@@ -10,7 +10,7 @@ import { StatCard, StatRow } from "#/components/StatCard";
 import { Highlights } from "#/features/insights/components/Highlights";
 import { sleepInsightsQuery } from "#/features/insights/services/insightsQueries";
 import { m } from "#/paraglide/messages.js";
-import { hoursTick, sleepDuration } from "#/utils/format";
+import { hoursTick, longDuration, sleepDuration } from "#/utils/format";
 import { NightTip } from "./NightTip";
 import { ScheduleChart } from "./ScheduleChart";
 import { ScoreParts } from "./ScoreParts";
@@ -29,19 +29,35 @@ function regularityLevel(sd: number | null): string {
 export function SleepContent() {
 	const { days = "14" } = route.useSearch();
 	const { data } = useSuspenseQuery(sleepInsightsQuery(days));
-	const lastNight = data.nights.findLast((n) => n.asleep != null);
+	const lastNight = data.nights.findLast((n) => n.asleep != null && !n.partial);
+	const recorded = data.nights.filter((n) => n.asleep != null && !n.partial);
+	const debt = {
+		total: Math.max(
+			recorded.reduce((sum, n) => sum + data.goal_minutes - (n.asleep ?? 0), 0),
+			0,
+		),
+		nights: recorded.length,
+	};
 	const bars = data.nights.map((n) => ({
 		date: n.date,
 		tip: <NightTip night={n} goal={data.goal_minutes} />,
 		segments:
 			n.asleep == null
 				? []
-				: [
-						{ key: "deep", value: n.deep ?? 0, color: STAGE_COLORS.deep },
-						{ key: "rem", value: n.rem ?? 0, color: STAGE_COLORS.rem },
-						{ key: "light", value: n.light ?? 0, color: STAGE_COLORS.light },
-						{ key: "awake", value: n.awake ?? 0, color: STAGE_COLORS.awake },
-					],
+				: n.partial
+					? [
+							{
+								key: "partial",
+								value: n.asleep,
+								color: "color-mix(in srgb, var(--foreground) 18%, transparent)",
+							},
+						]
+					: [
+							{ key: "deep", value: n.deep ?? 0, color: STAGE_COLORS.deep },
+							{ key: "rem", value: n.rem ?? 0, color: STAGE_COLORS.rem },
+							{ key: "light", value: n.light ?? 0, color: STAGE_COLORS.light },
+							{ key: "awake", value: n.awake ?? 0, color: STAGE_COLORS.awake },
+						],
 	}));
 	const longest = Math.max(
 		data.goal_minutes,
@@ -54,6 +70,13 @@ export function SleepContent() {
 			k
 		](),
 	}));
+	if (data.nights.some((n) => n.partial)) {
+		legend.push({
+			key: "partial" as never,
+			color: "color-mix(in srgb, var(--foreground) 18%, transparent)",
+			label: m.legend_partial(),
+		});
+	}
 	const references = [
 		{
 			value: data.goal_minutes,
@@ -76,9 +99,16 @@ export function SleepContent() {
 						detail={m.goal_is({ goal: sleepDuration(data.goal_minutes) })}
 					/>
 					<StatCard
-						label={m.sleep_debt()}
-						value={sleepDuration(data.debt_7)}
-						detail={m.debt_detail({ nights: data.debt_nights })}
+						label={m.sleep_debt_range({ days })}
+						value={longDuration(debt.total)}
+						detail={
+							debt.nights > 0
+								? m.debt_range_detail({
+										nights: debt.nights,
+										per: longDuration(debt.total / debt.nights),
+									})
+								: m.no_night_recorded()
+						}
 					/>
 					<StatCard
 						label={m.regularity()}
@@ -106,6 +136,21 @@ export function SleepContent() {
 							legend={legend}
 							height={240}
 						/>
+					</div>
+				</Panel>
+				<Panel
+					icon={RiTimeLine}
+					title={m.schedule_title_last()}
+					action={
+						data.consistency_minutes != null ? (
+							<span className="hidden text-muted-foreground text-xs tabular-nums sm:inline">
+								{m.regularity()} ± {Math.round(data.consistency_minutes)} min
+							</span>
+						) : undefined
+					}
+				>
+					<div className="p-5">
+						<ScheduleChart nights={data.nights} usualBed={data.avg_bed} usualWake={data.avg_wake} />
 					</div>
 				</Panel>
 				<div className="grid items-stretch gap-4 lg:grid-cols-2">
@@ -141,14 +186,6 @@ export function SleepContent() {
 					</Panel>
 					<TypicalPanel data={data} night={lastNight} />
 				</div>
-				<Panel icon={RiTimeLine} title={m.schedule_title()}>
-					<div className="p-5">
-						<ScheduleChart
-							nights={data.nights.slice(-Math.min(data.nights.length, 30))}
-							height={200}
-						/>
-					</div>
-				</Panel>
 			</div>
 		</PageLayout>
 	);

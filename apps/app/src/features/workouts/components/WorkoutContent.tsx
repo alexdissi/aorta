@@ -1,8 +1,9 @@
-import { RiArrowLeftLine, RiMapPin2Line } from "@remixicon/react";
+import { RiMapPin2Line } from "@remixicon/react";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { getRouteApi, Link } from "@tanstack/react-router";
+import { getRouteApi } from "@tanstack/react-router";
 import { useState } from "react";
 import { fullDay } from "#/components/charts/axis";
+import { BackLink } from "#/components/layout/BackLink";
 import { PageLayout } from "#/components/layout/PageLayout";
 import { Panel } from "#/components/Panel";
 import { Button } from "#/components/ui/button";
@@ -22,6 +23,7 @@ import {
 	paceLabel,
 	plausibleLaps,
 } from "../utils/route";
+import { SPORT_DISTANCE, SPORT_ICON, sportOf } from "../utils/sport";
 import { AnalysisPanel } from "./AnalysisPanel";
 import { EffortsPanel } from "./EffortsPanel";
 import { LapsPanel } from "./LapsPanel";
@@ -29,7 +31,6 @@ import { RouteMap } from "./RouteMap";
 import { ZonesPanel } from "./ZonesPanel";
 
 const route = getRouteApi("/_app/workouts/$id");
-const DISTANCE = /WALK|RUN|BIK|CYCL|HIK|SWIM|ROW|SKI/;
 
 type HeroItem = { label: string; value: string; unit?: string };
 
@@ -51,9 +52,11 @@ function Hero({ items }: { items: HeroItem[] }) {
 	);
 }
 
-function Details({ items }: { items: { label: string; value: string }[] }) {
+function Details({ items, wide }: { items: { label: string; value: string }[]; wide: boolean }) {
 	return (
-		<dl className="grid gap-x-6 text-sm sm:grid-cols-2 lg:grid-cols-1">
+		<dl
+			className={`grid gap-x-8 text-sm sm:grid-cols-2 ${wide ? "lg:grid-cols-3" : "lg:grid-cols-1"}`}
+		>
 			{items.map((s) => (
 				<div key={s.label} className="flex items-baseline justify-between gap-3 border-t py-2.5">
 					<dt className="text-muted-foreground">{s.label}</dt>
@@ -92,53 +95,84 @@ export function WorkoutContent() {
 	const { data: providers } = useSuspenseQuery(healthProvidersQuery());
 	const [hover, setHover] = useState<number | null>(null);
 	const granted = providers.some((p) => p.connection?.scopes.includes(LOCATION_SCOPE));
+	const Icon = SPORT_ICON[sportOf(w.activity_type)];
 	const clock = new Intl.DateTimeFormat(getLocale(), { hour: "2-digit", minute: "2-digit" });
 	const seconds =
 		w.active_seconds ?? (new Date(w.end).getTime() - new Date(w.start).getTime()) / 1000;
-	const showsDistance =
-		w.distance_m != null && w.distance_m >= 100 && DISTANCE.test(w.activity_type ?? "");
+	const sport = sportOf(w.activity_type);
 	const samples = w.route?.samples;
 	const cursor: LngLat | null =
 		hover != null && samples?.lat?.[hover] != null && samples.lng?.[hover] != null
 			? [samples.lng[hover] as number, samples.lat[hover] as number]
 			: null;
 
-	const distance = showsDistance && w.distance_m != null ? w.distance_m : null;
+	const distance =
+		SPORT_DISTANCE[sport] && w.distance_m != null && w.distance_m >= 100 ? w.distance_m : null;
 	const steps = w.steps != null && w.steps > 0 ? w.steps : null;
-	const spm = distance != null ? cadence(steps, seconds) : null;
+	const spm =
+		distance != null && (sport === "run" || sport === "walk") ? cadence(steps, seconds) : null;
 	const avgPace = distance != null ? (seconds / distance) * 1000 : null;
-	const hero: (HeroItem | null)[] = [
-		distance != null
-			? { label: m.distance(), value: km(distance).replace(" km", ""), unit: "km" }
-			: null,
-		{ label: m.moving_time(), value: clockDuration(seconds) },
-		avgPace != null
-			? { label: m.avg_pace(), value: paceLabel(avgPace), unit: "/km" }
-			: w.avg_hr != null
+	const speed = distance != null ? distance / 1000 / (seconds / 3600) : null;
+	const elapsed = (new Date(w.end).getTime() - new Date(w.start).getTime()) / 1000;
+
+	const metrics = {
+		distance:
+			distance != null
+				? { label: m.distance(), value: km(distance).replace(" km", ""), unit: "km" }
+				: null,
+		time: { label: m.moving_time(), value: clockDuration(seconds) },
+		pace: avgPace != null ? { label: m.avg_pace(), value: paceLabel(avgPace), unit: "/km" } : null,
+		speed: speed != null ? { label: m.avg_speed(), value: speed.toFixed(1), unit: "km/h" } : null,
+		steps: steps != null ? { label: m.steps_label(), value: wholeNumber(steps) } : null,
+		hr:
+			w.avg_hr != null
 				? { label: m.avg_hr(), value: String(Math.round(w.avg_hr)), unit: "bpm" }
 				: null,
-		distance == null && w.kcal != null
-			? { label: m.calories_active(), value: String(Math.round(w.kcal)), unit: "kcal" }
-			: null,
-	];
-	const details = [
-		distance != null && w.avg_hr != null
-			? { label: m.avg_hr(), value: `${Math.round(w.avg_hr)} bpm` }
-			: null,
-		w.max_hr != null ? { label: m.max_hr(), value: `${Math.round(w.max_hr)} bpm` } : null,
-		w.elevation_gain_m != null && distance != null
-			? { label: m.elevation_gain(), value: `${Math.round(w.elevation_gain_m)} m` }
-			: null,
-		spm != null ? { label: m.cadence(), value: m.cadence_value({ value: Math.round(spm) }) } : null,
-		distance != null && w.kcal != null
-			? { label: m.calories_active(), value: `${Math.round(w.kcal)} kcal` }
-			: null,
-		steps != null ? { label: m.steps_label(), value: wholeNumber(steps) } : null,
-		{
-			label: m.elapsed_time(),
-			value: clockDuration((new Date(w.end).getTime() - new Date(w.start).getTime()) / 1000),
-		},
-	].filter((s) => s != null);
+		maxHr:
+			w.max_hr != null
+				? { label: m.max_hr(), value: String(Math.round(w.max_hr)), unit: "bpm" }
+				: null,
+		kcal:
+			w.kcal != null
+				? { label: m.calories_active(), value: String(Math.round(w.kcal)), unit: "kcal" }
+				: null,
+		elevation:
+			w.elevation_gain_m != null && distance != null
+				? { label: m.elevation_gain(), value: String(Math.round(w.elevation_gain_m)), unit: "m" }
+				: null,
+		cadence:
+			spm != null
+				? { label: m.cadence(), value: String(Math.round(spm)), unit: m.per_minute_steps() }
+				: null,
+		elapsed:
+			elapsed - seconds > 60 ? { label: m.elapsed_time(), value: clockDuration(elapsed) } : null,
+	};
+	type Key = keyof typeof metrics;
+	const heroKeys: Key[] =
+		sport === "run"
+			? ["distance", "time", "pace"]
+			: sport === "walk"
+				? ["distance", "time", "steps"]
+				: sport === "ride"
+					? ["distance", "time", "speed"]
+					: ["time", "hr", "kcal"];
+	const heroShown = heroKeys.filter((k) => metrics[k] != null);
+	const detailKeys = (Object.keys(metrics) as Key[]).filter(
+		(k) =>
+			!(
+				heroShown.includes(k) ||
+				(k === "speed" && sport !== "ride") ||
+				(k === "pace" && sport === "ride")
+			),
+	);
+	const hero = heroShown.map((k) => metrics[k]).filter((h) => h != null);
+	const details = detailKeys
+		.map((k) => metrics[k])
+		.filter((d) => d != null)
+		.map((d) => ({
+			label: d.label,
+			value: "unit" in d && d.unit ? `${d.value} ${d.unit}` : d.value,
+		}));
 	const laps = plausibleLaps(lapsOf(w.splits, samples));
 	const map = w.route ? (
 		<div className="overflow-hidden rounded-2xl border bg-card p-1 shadow-xs/5">
@@ -151,16 +185,12 @@ export function WorkoutContent() {
 	return (
 		<PageLayout
 			title={w.display_name ?? m.workout()}
+			icon={<Icon className="size-6 text-effort" />}
 			description={`${fullDay(w.date)} · ${clock.format(new Date(w.start))} – ${clock.format(new Date(w.end))}`}
-			actions={
-				<Button
-					variant="ghost"
-					size="sm"
-					render={<Link to="/activity" search={{ days: undefined }} />}
-				>
-					<RiArrowLeftLine />
-					{m.nav_activity()}
-				</Button>
+			back={
+				<BackLink to="/workouts" search={{ period: undefined, sport: undefined }}>
+					{m.nav_workouts()}
+				</BackLink>
 			}
 		>
 			<div className="space-y-4">
@@ -168,8 +198,8 @@ export function WorkoutContent() {
 					className={`grid gap-4 ${map ? "lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]" : ""}`}
 				>
 					<section className="flex flex-col justify-between gap-6 rounded-2xl border bg-card p-6 shadow-xs/5">
-						<Hero items={hero.filter((h) => h != null).slice(0, 3)} />
-						<Details items={details} />
+						<Hero items={hero} />
+						<Details items={details} wide={!map} />
 					</section>
 					{map}
 				</div>

@@ -17,6 +17,7 @@ type NightOutput struct {
 	Efficiency *float64                 `json:"efficiency"`
 	Score      *int                     `json:"score"`
 	Parts      *scores.SleepPartsOutput `json:"parts"`
+	Partial    bool                     `json:"partial"`
 	Bed        *string                  `json:"bed"`
 	Wake       *string                  `json:"wake"`
 }
@@ -63,12 +64,29 @@ func efficiency(n health.SleepSession) float64 {
 
 func ptr[T any](v T) *T { return &v }
 
+const minNightMinutes = 180
+
+func complete(n health.SleepSession) bool {
+	return n.MinutesAsleep >= minNightMinutes
+}
+
+func completeNights(all map[time.Time]health.SleepSession) map[time.Time]health.SleepSession {
+	out := make(map[time.Time]health.SleepSession, len(all))
+	for day, n := range all {
+		if complete(n) {
+			out[day] = n
+		}
+	}
+	return out
+}
+
 func computeSleep(in sleepInput) SleepOutput {
-	nights := mainNights(in.Sessions)
+	all := mainNights(in.Sessions)
+	nights := completeNights(all)
 	out := SleepOutput{GoalMinutes: in.Goal}
 
 	for _, d := range window(in.Today, in.Days) {
-		n, ok := nights[d]
+		n, ok := all[d]
 		if !ok {
 			out.Nights = append(out.Nights, NightOutput{Date: dateKey(d)})
 			continue
@@ -79,6 +97,7 @@ func computeSleep(in sleepInput) SleepOutput {
 			Date: dateKey(d), Asleep: ptr(n.MinutesAsleep), Awake: ptr(n.MinutesAwake), Deep: ptr(n.MinutesDeep),
 			Rem: ptr(n.MinutesRem), Light: ptr(n.MinutesLight), Efficiency: round1(efficiency(n)), Score: &score, Parts: scores.PartsOutput(&parts),
 			Bed: ptr(clockLabel(fromNoon(n.Start, in.Loc))), Wake: ptr(clockLabel(fromNoon(n.End, in.Loc))),
+			Partial: !complete(n),
 		})
 	}
 
@@ -99,10 +118,11 @@ func computeSleep(in sleepInput) SleepOutput {
 
 	for _, d := range window(in.Today, 7) {
 		if n, ok := nights[d]; ok {
-			out.Debt7 += math.Max(float64(in.Goal-n.MinutesAsleep), 0)
+			out.Debt7 += float64(in.Goal - n.MinutesAsleep)
 			out.DebtNights++
 		}
 	}
+	out.Debt7 = math.Max(out.Debt7, 0)
 	for _, d := range window(in.Today, 14) {
 		if n, ok := nights[d]; ok {
 			out.Bank14 += float64(n.MinutesAsleep - in.Goal)

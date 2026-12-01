@@ -41,9 +41,18 @@ export function EffortPanel({
 				<div className="flex items-end justify-between gap-4">
 					<p className="font-light text-[40px] tabular-nums leading-none tracking-[-0.04em]">
 						{score ?? "—"}
+						<span className="ml-1 text-base text-muted-foreground tracking-normal">/ 100</span>
 					</p>
-					<p className="text-muted-foreground text-xs">{m.metric_effort_desc()}</p>
+					{score != null && (
+						<p className="font-medium text-sm">
+							{score < 34 ? m.effort_calm() : score < 67 ? m.effort_moderate() : m.effort_intense()}
+						</p>
+					)}
 				</div>
+				<div className="mt-3 h-1.5 rounded-full bg-foreground/[0.06]">
+					<div className="h-full rounded-full bg-effort" style={{ width: `${score ?? 0}%` }} />
+				</div>
+				<p className="mt-2 text-muted-foreground text-xs">{m.effort_explain()}</p>
 				<dl className="mt-5 grid grid-cols-3 gap-3 border-t pt-4">
 					{stats.map((s) => (
 						<div key={s.label}>

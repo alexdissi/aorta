@@ -56,7 +56,7 @@ func sleepHighlights(out SleepOutput) []Highlight {
 	}
 	sums, counts := map[int]float64{}, map[int]int{}
 	for _, n := range out.Nights {
-		if n.Asleep != nil {
+		if n.Asleep != nil && !n.Partial {
 			w := weekdayOf(n.Date)
 			sums[w] += float64(*n.Asleep)
 			counts[w]++
@@ -110,7 +110,7 @@ func recoveryHighlights(out RecoveryOutput, nights map[time.Time]health.SleepSes
 		}
 		day, _ := time.Parse(time.DateOnly, d.Date)
 		n, ok := nights[day]
-		if !ok {
+		if !ok || n.MinutesAsleep < minNightMinutes {
 			continue
 		}
 		if n.MinutesAsleep >= goal {

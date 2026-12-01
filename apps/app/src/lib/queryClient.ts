@@ -20,8 +20,11 @@ function redirectOn401(error: unknown) {
 	if (typeof window === "undefined" || !(error instanceof APIError) || error.status !== 401) {
 		return;
 	}
-	if (window.location.pathname.startsWith("/app/auth")) return;
-	window.location.assign("/app/auth/login");
+	const { pathname, search } = window.location;
+	if (pathname.startsWith("/app/auth")) return;
+	const here = pathname.replace(/^\/app/, "") + search;
+	const target = here === "/" || here === "" ? "" : `?redirect=${encodeURIComponent(here)}`;
+	window.location.assign(`/app/auth/login${target}`);
 }
 
 export function getContext() {

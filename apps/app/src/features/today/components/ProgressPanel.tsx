@@ -37,6 +37,13 @@ function Row({
 					style={{ width: `${share * 100}%`, background: color }}
 				/>
 			</div>
+			<p className="mt-1.5 text-muted-foreground text-xs tabular-nums">
+				{value == null
+					? m.goal_no_data()
+					: value >= goal * 0.98
+						? m.goal_reached()
+						: m.goal_remaining({ value: display(goal - value) })}
+			</p>
 		</div>
 	);
 }
