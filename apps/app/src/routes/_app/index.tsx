@@ -7,6 +7,7 @@ import {
 	sleepQuery,
 	workoutsQuery,
 } from "#/features/health/services/healthQueries";
+import { stressDayQuery } from "#/features/stress/services/stressQueries";
 import { TodayContent } from "#/features/today/components/TodayContent";
 import { todayRanges } from "#/features/today/ranges";
 import { m } from "#/paraglide/messages.js";
@@ -23,6 +24,7 @@ export const Route = createFileRoute("/_app/")({
 			queryClient.ensureQueryData(daysQuery(trend)),
 			queryClient.ensureQueryData(sleepQuery(trend)),
 			queryClient.ensureQueryData(workoutsQuery(week)),
+			queryClient.ensureQueryData(stressDayQuery()),
 		]);
 	},
 	component: TodayContent,

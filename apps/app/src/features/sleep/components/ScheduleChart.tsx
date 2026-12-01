@@ -39,7 +39,7 @@ export function ScheduleChart({
 		<div className="grid grid-cols-[3.5rem_minmax(0,1fr)_3.5rem] gap-x-3">
 			<span />
 			<span />
-			<span className="text-right text-[11px] text-muted-foreground">{m.night_asleep()}</span>
+			<span className="text-right text-2xs text-muted-foreground">{m.night_asleep()}</span>
 			{rows.map((n) => {
 				const bed = n.bed ? offset(n.bed) : null;
 				const wake = n.wake ? offset(n.wake) : null;
@@ -74,10 +74,10 @@ export function ScheduleChart({
 											: undefined
 									}
 								>
-									<span className="absolute right-full mr-1.5 hidden whitespace-nowrap text-[11px] text-muted-foreground tabular-nums sm:block">
+									<span className="absolute right-full mr-1.5 hidden whitespace-nowrap text-2xs text-muted-foreground tabular-nums sm:block">
 										{n.bed}
 									</span>
-									<span className="absolute left-full ml-1.5 hidden whitespace-nowrap text-[11px] text-muted-foreground tabular-nums sm:block">
+									<span className="absolute left-full ml-1.5 hidden whitespace-nowrap text-2xs text-muted-foreground tabular-nums sm:block">
 										{n.wake}
 									</span>
 								</div>
@@ -94,7 +94,7 @@ export function ScheduleChart({
 				);
 			})}
 			<span />
-			<div className="relative mt-1.5 h-4 text-[11px] text-muted-foreground tabular-nums">
+			<div className="relative mt-1.5 h-4 text-2xs text-muted-foreground tabular-nums">
 				{TICKS.map((t) => (
 					<span
 						key={t}

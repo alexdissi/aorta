@@ -77,7 +77,7 @@ export function SourcesContent() {
 									{isSourceKey(provider.id) ? (
 										<SourceLogo source={provider.id} />
 									) : (
-										<span className="grid size-9 shrink-0 place-items-center rounded-[10px] border font-medium text-sm">
+										<span className="grid size-9 shrink-0 place-items-center rounded-lg border font-medium text-sm">
 											{provider.name.slice(0, 1)}
 										</span>
 									)}
@@ -85,13 +85,13 @@ export function SourcesContent() {
 										<p className="flex items-center gap-2 font-medium text-sm">
 											{provider.name}
 											{connection?.status === "active" && (
-												<span className="rounded-md bg-mint px-1.5 py-0.5 font-normal text-[11px] text-mint-foreground">
+												<span className="rounded-md bg-mint px-1.5 py-0.5 font-normal text-2xs text-mint-foreground">
 													{m.connected()}
 												</span>
 											)}
 										</p>
 										<p
-											className={`mt-0.5 truncate text-[13px] ${connection?.status === "reauth_required" || connection?.last_error ? "text-warning-foreground" : "text-muted-foreground"}`}
+											className={`mt-0.5 truncate text-sm ${connection?.status === "reauth_required" || connection?.last_error ? "text-warning-foreground" : "text-muted-foreground"}`}
 										>
 											{sourceStatus(provider, timeAgo)}
 										</p>
@@ -108,7 +108,7 @@ export function SourcesContent() {
 							<li key={source.key} className="flex items-center gap-3 bg-card px-4 py-3.5 text-sm">
 								<SourceLogo source={source.key} />
 								<span className="flex-1">{source.name}</span>
-								<span className="font-mono text-[11px] text-muted-foreground">{m.soon()}</span>
+								<span className="font-mono text-2xs text-muted-foreground">{m.soon()}</span>
 							</li>
 						))}
 					</ul>

@@ -75,7 +75,7 @@ export function BedtimeTile({
 							className="absolute inset-0 w-full cursor-ew-resize opacity-0"
 						/>
 					</div>
-					<div className="mt-2 flex justify-between text-[10px] text-muted-foreground tabular-nums">
+					<div className="mt-2 flex justify-between text-2xs text-muted-foreground tabular-nums">
 						{HOURS.map((hour) => (
 							<span key={hour}>{`${String(hour).padStart(2, "0")}:00`}</span>
 						))}

@@ -17,7 +17,7 @@ export function SetupPanel() {
 			icon={RiRocket2Line}
 			title={m.setup_title()}
 			action={
-				<span className="font-mono text-[11.5px] text-muted-foreground">
+				<span className="font-mono text-2xs text-muted-foreground">
 					{m.setup_progress({ done, total: steps.length })}
 				</span>
 			}

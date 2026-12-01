@@ -26,7 +26,7 @@ export function ChartTip({
 }
 
 export function TipTitle({ children }: { children: ReactNode }) {
-	return <p className="mb-1 font-medium text-[12px]">{children}</p>;
+	return <p className="mb-1 font-medium text-xs">{children}</p>;
 }
 
 export function TipRow({

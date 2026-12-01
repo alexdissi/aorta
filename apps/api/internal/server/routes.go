@@ -8,6 +8,7 @@ import (
 	"aorta/internal/insights"
 	"aorta/internal/mcp"
 	"aorta/internal/scores"
+	"aorta/internal/stress"
 	"aorta/internal/syncer"
 	"aorta/internal/users"
 	"context"
@@ -64,6 +65,7 @@ func Routes(a *app.App) *echo.Echo {
 	health.NewHandler(a.Health).Bind(api.Group("/health", session))
 	scores.NewHandler(a.Scores).Bind(api.Group("/scores", session))
 	insights.NewHandler(a.Insights).Bind(api.Group("/insights", session))
+	stress.NewHandler(a.Stress).Bind(api.Group("/stress", session))
 	mcpHandler.BindConsent(api.Group("", session))
 	mcpHandler.BindConnections(api.Group("/ai", session))
 	return e

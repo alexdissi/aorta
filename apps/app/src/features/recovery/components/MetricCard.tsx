@@ -33,7 +33,7 @@ export function MetricRow({ metric }: { metric: MetricInsight }) {
 		<div className="grid gap-x-8 gap-y-4 p-5 md:grid-cols-[13rem_minmax(0,1fr)]">
 			<div>
 				<h3 className="text-muted-foreground text-sm">{LABELS[metric.key]()}</h3>
-				<p className="mt-2 font-light text-[28px] tabular-nums leading-none tracking-[-0.03em]">
+				<p className="mt-2 font-light text-title tabular-nums leading-none tracking-[-0.03em]">
 					{metric.latest != null ? format(metric, metric.latest) : "—"}
 				</p>
 				<p className="mt-2 text-muted-foreground text-xs tabular-nums">

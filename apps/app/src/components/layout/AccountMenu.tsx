@@ -49,10 +49,10 @@ export function AccountMenu() {
 					<AvatarFallback className="text-xs">{initials(me.display_name, me.email)}</AvatarFallback>
 				</Avatar>
 				<span className="min-w-0 flex-1">
-					<span className="block truncate font-medium text-[13px]">
+					<span className="block truncate font-medium text-sm">
 						{me.display_name || m.your_account()}
 					</span>
-					<span className="block truncate text-[12px] text-muted-foreground">{me.email}</span>
+					<span className="block truncate text-xs text-muted-foreground">{me.email}</span>
 				</span>
 				<RiExpandUpDownLine className="size-4 shrink-0 text-muted-foreground" />
 			</MenuTrigger>

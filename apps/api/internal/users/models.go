@@ -18,6 +18,12 @@ type User struct {
 	Goals         Goals
 	OnboardedAt   *time.Time
 	Timezone      string
+	Dashboard     []Widget
+}
+
+type Widget struct {
+	Kind string `json:"kind"`
+	Size string `json:"size"`
 }
 
 type Goals struct {
@@ -38,4 +44,5 @@ type Onboarding struct {
 	BirthDate   time.Time
 	Sex         *string
 	Goals       Goals
+	Dashboard   []Widget
 }

@@ -41,7 +41,7 @@ function Hero({ items }: { items: HeroItem[] }) {
 			{items.map((s) => (
 				<div key={s.label}>
 					<dt className="text-muted-foreground text-xs">{s.label}</dt>
-					<dd className="mt-1.5 whitespace-nowrap font-light text-[32px] tabular-nums leading-none tracking-[-0.03em] sm:text-[42px]">
+					<dd className="mt-1.5 whitespace-nowrap font-light text-display-sm tabular-nums leading-none tracking-[-0.03em] sm:text-display">
 						{s.value}
 						{s.unit && (
 							<span className="ml-1 text-base text-muted-foreground tracking-normal">{s.unit}</span>

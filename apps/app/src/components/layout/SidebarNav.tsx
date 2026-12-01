@@ -6,6 +6,7 @@ import {
 	RiHomeSmile2Line,
 	RiMoonClearLine,
 	RiPlug2Line,
+	RiPulseLine,
 	RiRunLine,
 	RiSettings3Line,
 	RiSparkling2Line,
@@ -23,6 +24,7 @@ type Item =
 				| "/"
 				| "/sleep"
 				| "/recovery"
+				| "/stress"
 				| "/activity"
 				| "/workouts"
 				| "/sources"
@@ -42,6 +44,7 @@ const GROUPS: { label: () => string; items: Item[] }[] = [
 			{ kind: "link", to: "/", label: m.nav_today, icon: RiHomeSmile2Line },
 			{ kind: "link", to: "/sleep", label: m.nav_sleep, icon: RiMoonClearLine },
 			{ kind: "link", to: "/recovery", label: m.nav_recovery, icon: RiHeartPulseLine },
+			{ kind: "link", to: "/stress", label: m.stress_title, icon: RiPulseLine },
 			{ kind: "link", to: "/activity", label: m.nav_activity, icon: RiFootprintLine },
 			{ kind: "link", to: "/workouts", label: m.nav_workouts, icon: RiRunLine },
 			{ kind: "soon", label: m.nav_longevity, icon: RiTimerFlashLine },
@@ -69,14 +72,14 @@ const GROUPS: { label: () => string; items: Item[] }[] = [
 ];
 
 const itemClass =
-	"flex h-8 items-center gap-2.5 rounded-md px-2.5 text-[13.5px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring";
+	"flex h-8 items-center gap-2.5 rounded-md px-2.5 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring";
 
 export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
 	return (
 		<nav className="space-y-6">
 			{GROUPS.map((group) => (
 				<div key={group.label()}>
-					<p className="px-2.5 pb-1.5 text-[12px] text-muted-foreground">{group.label()}</p>
+					<p className="px-2.5 pb-1.5 text-xs text-muted-foreground">{group.label()}</p>
 					<ul className="space-y-0.5">
 						{group.items.map((item) => (
 							<li key={item.label()}>
@@ -95,7 +98,7 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
 									<span className={`${itemClass} cursor-default text-muted-foreground`}>
 										<item.icon className="size-4 shrink-0" />
 										{item.label()}
-										<span className="ml-auto font-mono text-[10.5px] text-muted-foreground/80">
+										<span className="ml-auto font-mono text-2xs text-muted-foreground/80">
 											{m.soon()}
 										</span>
 									</span>

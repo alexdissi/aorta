@@ -13,9 +13,11 @@ import (
 )
 
 const (
-	maxConcurrent   = 6
-	rollupChunkDays = 14
-	heartChunkDays  = 7
+	minuteDaysIncremental = 2
+	minuteDaysBackfill    = 7
+	maxConcurrent         = 6
+	rollupChunkDays       = 14
+	heartChunkDays        = 7
 )
 
 type collector struct {
@@ -76,10 +78,12 @@ func (p *Provider) Pull(ctx context.Context, token string, w health.Window) (hea
 	tasks = append(tasks,
 		task{"sleep", c.pullSleep},
 		task{"exercise", c.pullWorkouts},
-		task{"heart rate today", c.pullHeartRate},
 		task{"steps today", c.pullTodayCounts("steps")},
 		task{"zone minutes today", c.pullTodayCounts("active-zone-minutes")},
 	)
+	for _, day := range c.minuteDays() {
+		tasks = append(tasks, task{"minutes " + day.Format(time.DateOnly), c.pullMinutes(day)})
+	}
 	c.tasks = len(tasks)
 
 	sem := make(chan struct{}, maxConcurrent)
@@ -325,39 +329,93 @@ func (c *collector) todayBounds() (time.Time, string, string) {
 	return midnight, midnight.UTC().Format("2006-01-02T15:04:05.000Z"), to.UTC().Format("2006-01-02T15:04:05.000Z")
 }
 
-func (c *collector) pullHeartRate(ctx context.Context) error {
-	midnight, from, to := c.todayBounds()
-	raw, err := c.api.list(ctx, c.token, listQuery{
-		DataType: "heart-rate", Filter: between("heart_rate.sample_time.physical_time", from, to), PageSize: 10000, MaxPages: 6,
-	})
-	if err != nil {
-		return err
+func (c *collector) minuteDays() []time.Time {
+	count := minuteDaysIncremental
+	if c.window.Days > minuteDaysIncremental*5 {
+		count = minuteDaysBackfill
 	}
-	var sum, count [health.MinutesPerDay]float64
-	for _, p := range decodePoints[heartRatePayload]("heart-rate", raw) {
-		minute := int(p.Value.SampleTime.PhysicalTime.Sub(midnight).Minutes())
-		bpm := p.Value.BPM.or(0)
-		if minute < 0 || minute >= health.MinutesPerDay || bpm < 20 || bpm > 250 {
-			continue
+	today := c.window.Today()
+	days := make([]time.Time, 0, count)
+	for i := count - 1; i >= 0; i-- {
+		days = append(days, today.AddDate(0, 0, -i))
+	}
+	return days
+}
+
+func (c *collector) dayBounds(day time.Time) (time.Time, string, string) {
+	midnight := time.Date(day.Year(), day.Month(), day.Day(), 0, 0, 0, 0, c.window.Location)
+	end := midnight.AddDate(0, 0, 1)
+	if end.After(c.window.Now) {
+		end = c.window.Now.Add(time.Minute)
+	}
+	return midnight, midnight.UTC().Format("2006-01-02T15:04:05.000Z"), end.UTC().Format("2006-01-02T15:04:05.000Z")
+}
+
+func (c *collector) pullMinutes(day time.Time) func(ctx context.Context) error {
+	return func(ctx context.Context) error {
+		midnight, from, to := c.dayBounds(day)
+		raw, err := c.api.list(ctx, c.token, listQuery{
+			DataType: "heart-rate", Filter: between("heart_rate.sample_time.physical_time", from, to), PageSize: 10000, MaxPages: 6,
+		})
+		if err != nil {
+			return err
 		}
-		sum[minute] += bpm
-		count[minute]++
-	}
-	bpm := make([]int16, health.MinutesPerDay)
-	any := false
-	for i := range bpm {
-		if count[i] > 0 {
-			bpm[i] = int16(math.Round(sum[i] / count[i]))
-			any = true
+		var sum, count [health.MinutesPerDay]float64
+		for _, p := range decodePoints[heartRatePayload]("heart-rate", raw) {
+			minute := int(p.Value.SampleTime.PhysicalTime.Sub(midnight).Minutes())
+			bpm := p.Value.BPM.or(0)
+			if minute < 0 || minute >= health.MinutesPerDay || bpm < 20 || bpm > 250 {
+				continue
+			}
+			sum[minute] += bpm
+			count[minute]++
 		}
-	}
-	if !any {
+		bpm := make([]int16, health.MinutesPerDay)
+		seen := false
+		for i := range bpm {
+			if count[i] > 0 {
+				bpm[i] = int16(math.Round(sum[i] / count[i]))
+				seen = true
+			}
+		}
+		if !seen {
+			return nil
+		}
+		stepsRaw, err := c.api.list(ctx, c.token, listQuery{
+			DataType: "steps", Filter: between("steps.interval.start_time", from, to), PageSize: 1000, MaxPages: 20,
+		})
+		var steps []int16
+		if err == nil {
+			steps = spreadSteps(decodePoints[intervalCountPayload]("steps", stepsRaw), midnight)
+		}
+		c.mu.Lock()
+		defer c.mu.Unlock()
+		c.heart = append(c.heart, health.HeartRateDay{Day: day, BPM: bpm, Steps: steps})
 		return nil
 	}
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	c.heart = []health.HeartRateDay{{Day: c.window.Today(), BPM: bpm}}
-	return nil
+}
+
+func spreadSteps(points []point[intervalCountPayload], midnight time.Time) []int16 {
+	var perMinute [health.MinutesPerDay]float64
+	for _, p := range points {
+		start, end := p.Value.Interval.StartTime, p.Value.Interval.EndTime
+		total := p.Value.Count.or(0)
+		if total <= 0 || !end.After(start) {
+			continue
+		}
+		span := end.Sub(start).Minutes()
+		for t := start; t.Before(end); t = t.Add(time.Minute) {
+			minute := int(t.Sub(midnight).Minutes())
+			if minute >= 0 && minute < health.MinutesPerDay {
+				perMinute[minute] += total / math.Max(span, 1)
+			}
+		}
+	}
+	out := make([]int16, health.MinutesPerDay)
+	for i, v := range perMinute {
+		out[i] = int16(min(math.Round(v), 32767))
+	}
+	return out
 }
 
 func (c *collector) pullTodayCounts(dataType string) func(ctx context.Context) error {

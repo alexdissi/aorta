@@ -31,7 +31,7 @@ export function SessionsSection() {
 						<span className="flex items-center gap-2">
 							{deviceName(session.user_agent)}
 							{session.current && (
-								<span className="rounded-md bg-mint px-1.5 py-0.5 font-normal text-[11px] text-mint-foreground">
+								<span className="rounded-md bg-mint px-1.5 py-0.5 font-normal text-2xs text-mint-foreground">
 									{m.this_device()}
 								</span>
 							)}

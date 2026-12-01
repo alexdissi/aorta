@@ -19,6 +19,9 @@ export const userSchema = z.object({
 	}),
 	onboarded: z.boolean(),
 	timezone: z.string(),
+	dashboard: z.optional(
+		z.nullable(z.array(z.object({ kind: z.string(), size: z.enum(["s", "w", "m", "l"]) }))),
+	),
 });
 export type User = z.infer<typeof userSchema>;
 

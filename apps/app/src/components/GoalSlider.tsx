@@ -24,7 +24,7 @@ export function GoalSlider({
 		<div className="space-y-4">
 			<div className="flex items-baseline justify-between gap-4">
 				<span className="font-medium text-sm">{label}</span>
-				<span className="font-light text-[32px] tabular-nums leading-none tracking-[-0.04em]">
+				<span className="font-light text-display-sm tabular-nums leading-none tracking-[-0.04em]">
 					{display}
 				</span>
 			</div>

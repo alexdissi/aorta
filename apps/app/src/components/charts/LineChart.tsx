@@ -74,7 +74,7 @@ export function LineChart({
 	return (
 		<div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3">
 			<div
-				className="relative text-right text-[11px] text-muted-foreground tabular-nums"
+				className="relative text-right text-2xs text-muted-foreground tabular-nums"
 				style={{ height }}
 			>
 				{ticks.map((t) => (
@@ -159,7 +159,7 @@ export function LineChart({
 						</ChartTip>
 					)}
 				</div>
-				<div className="relative mt-2 h-4 text-[11px] text-muted-foreground tabular-nums">
+				<div className="relative mt-2 h-4 text-2xs text-muted-foreground tabular-nums">
 					{edgeLabels.map((i, k) => (
 						<span
 							key={points[i].date}

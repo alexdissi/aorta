@@ -21,7 +21,7 @@ export function ProfileSection() {
 
 	return (
 		<SettingsSection title={m.profile()} description={m.profile_desc()}>
-			<form className="space-y-4 p-4" onSubmit={submitHandler(form)}>
+			<form className="max-w-xl space-y-4 p-4" onSubmit={submitHandler(form)}>
 				<form.Field name="display_name" validators={{ onBlur: nameField }}>
 					{(field) => (
 						<div className="space-y-2">

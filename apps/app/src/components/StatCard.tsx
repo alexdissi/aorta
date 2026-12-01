@@ -14,11 +14,11 @@ export function StatCard({
 	return (
 		<div className="rounded-2xl border bg-card px-5 py-4 shadow-xs/5">
 			<p className="text-muted-foreground text-sm">{label}</p>
-			<p className="mt-2 font-light text-[32px] tabular-nums leading-none tracking-[-0.03em]">
+			<p className="mt-2 font-light text-display-sm tabular-nums leading-none tracking-[-0.03em]">
 				{value}
 			</p>
 			{detail && <p className="mt-2 text-muted-foreground text-xs">{detail}</p>}
-			{hint && <p className="mt-1 text-[11px] text-muted-foreground/70 leading-snug">{hint}</p>}
+			{hint && <p className="mt-1 text-2xs text-muted-foreground/70 leading-snug">{hint}</p>}
 		</div>
 	);
 }

@@ -53,7 +53,7 @@ export function WorkoutRow({ workout: w }: { workout: Workout }) {
 			className="group grid grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-4 py-2.5 transition-colors hover:bg-foreground/[0.03] sm:grid-cols-[2.25rem_minmax(0,1fr)_repeat(4,6.5rem)_1rem]"
 		>
 			<span className="row-span-2 grid size-9 place-items-center rounded-full bg-effort/12 text-effort sm:row-span-1">
-				<Icon className="size-[18px]" />
+				<Icon className="size-4.5" />
 			</span>
 			<span className="min-w-0">
 				<span className="block truncate font-medium text-sm">{w.display_name ?? m.workout()}</span>

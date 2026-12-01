@@ -88,9 +88,10 @@ func (r *Store) Write(ctx context.Context, userID, connectionID uuid.UUID, b Bat
 			w.DistanceM, w.Kcal, w.Steps, w.AvgHR, w.MaxHR, w.HasGPS, w.ElevationM, splits, string(zones))
 	}
 	for _, h := range b.HeartRate {
-		q.Queue(`INSERT INTO heart_rate_days (connection_id, user_id, day, bpm) VALUES ($1, $2, $3, $4)
-			ON CONFLICT (connection_id, day) DO UPDATE SET bpm = EXCLUDED.bpm, updated_at = now()`,
-			connectionID, userID, h.Day, h.BPM)
+		q.Queue(`INSERT INTO heart_rate_days (connection_id, user_id, day, bpm, steps) VALUES ($1, $2, $3, $4, $5)
+			ON CONFLICT (connection_id, day) DO UPDATE SET bpm = EXCLUDED.bpm, steps = COALESCE(EXCLUDED.steps, heart_rate_days.steps),
+			  updated_at = now()`,
+			connectionID, userID, h.Day, h.BPM, h.Steps)
 	}
 	if q.Len() == 0 {
 		return nil
@@ -352,8 +353,8 @@ func (r *Store) HeartRate(ctx context.Context, userID uuid.UUID, day time.Time) 
 	defer cancel()
 	h := HeartRateDay{Day: day}
 	err := r.db.Q(ctx).QueryRow(ctx,
-		`SELECT bpm FROM heart_rate_days WHERE user_id = $1 AND day = $2 ORDER BY updated_at DESC LIMIT 1`, userID, day,
-	).Scan(&h.BPM)
+		`SELECT bpm, steps FROM heart_rate_days WHERE user_id = $1 AND day = $2 ORDER BY updated_at DESC LIMIT 1`, userID, day,
+	).Scan(&h.BPM, &h.Steps)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return h, false, nil
 	}
@@ -361,4 +362,23 @@ func (r *Store) HeartRate(ctx context.Context, userID uuid.UUID, day time.Time) 
 		return h, false, fmt.Errorf("read heart rate: %w", err)
 	}
 	return h, true, nil
+}
+
+func (r *Store) MinuteDays(ctx context.Context, userID uuid.UUID, from, to time.Time) ([]HeartRateDay, error) {
+	ctx, cancel := context.WithTimeout(ctx, database.ReadTimeout)
+	defer cancel()
+	rows, err := r.db.Q(ctx).Query(ctx,
+		`SELECT DISTINCT ON (day) day, bpm, steps FROM heart_rate_days
+		 WHERE user_id = $1 AND day BETWEEN $2 AND $3 ORDER BY day, updated_at DESC`, userID, from, to)
+	if err != nil {
+		return nil, fmt.Errorf("list minute days: %w", err)
+	}
+	out, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (HeartRateDay, error) {
+		var h HeartRateDay
+		return h, row.Scan(&h.Day, &h.BPM, &h.Steps)
+	})
+	if err != nil {
+		return nil, fmt.Errorf("scan minute days: %w", err)
+	}
+	return out, nil
 }

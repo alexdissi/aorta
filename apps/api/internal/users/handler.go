@@ -22,6 +22,7 @@ func (h *Handler) Bind(g *echo.Group) {
 	g.DELETE("", h.delete)
 	g.PUT("/onboarding", h.onboarding)
 	g.PUT("/goals", h.goals)
+	g.PUT("/dashboard", h.dashboard)
 }
 
 func (h *Handler) me(c *echo.Context) error {
@@ -78,6 +79,22 @@ func (h *Handler) goals(c *echo.Context) error {
 		return err
 	}
 	out, err := h.svc.UpdateGoals(c.Request().Context(), id.UserID, in)
+	if err != nil {
+		return err
+	}
+	return c.JSON(http.StatusOK, out)
+}
+
+func (h *Handler) dashboard(c *echo.Context) error {
+	id, err := httpx.CurrentIdentity(c)
+	if err != nil {
+		return err
+	}
+	in, err := httpx.Bind[DashboardInput](c)
+	if err != nil {
+		return err
+	}
+	out, err := h.svc.UpdateDashboard(c.Request().Context(), id.UserID, in)
 	if err != nil {
 		return err
 	}

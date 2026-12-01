@@ -31,7 +31,7 @@ export function SourceLogo({ source, className }: { source: SourceKey; className
 	return (
 		<span
 			className={cn(
-				"grid size-9 shrink-0 place-items-center overflow-hidden rounded-[10px] ring-1 ring-black/8 dark:ring-white/10",
+				"grid size-9 shrink-0 place-items-center overflow-hidden rounded-lg ring-1 ring-black/8 dark:ring-white/10",
 				className,
 			)}
 			style={{ background: logo.background }}

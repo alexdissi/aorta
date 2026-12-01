@@ -151,7 +151,7 @@ export function Highlights({ items }: { items: Highlight[] }) {
 					>
 						<span className="flex items-center gap-2">
 							<span className={`size-2 shrink-0 rounded-full ${TONE[c.tone]}`} />
-							<span className="font-light text-[22px] tabular-nums leading-none tracking-[-0.02em]">
+							<span className="font-light text-2xl tabular-nums leading-none tracking-[-0.02em]">
 								{c.figure}
 							</span>
 						</span>

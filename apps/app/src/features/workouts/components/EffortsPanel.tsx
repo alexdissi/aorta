@@ -33,7 +33,7 @@ type Row = { meters: number; label: string; seconds: number; rank: number | null
 function RankBadge({ rank }: { rank: number }) {
 	return (
 		<span
-			className={`rounded-md px-1.5 py-0.5 font-medium text-[11px] ${rank === 1 ? "bg-effort text-white" : "bg-effort/15 text-effort"}`}
+			className={`rounded-md px-1.5 py-0.5 font-medium text-2xs ${rank === 1 ? "bg-effort text-white" : "bg-effort/15 text-effort"}`}
 		>
 			{rank === 1 ? m.record() : m.rank_nth({ rank })}
 		</span>

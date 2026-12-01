@@ -2,6 +2,7 @@ package users
 
 import (
 	"aorta/internal/platform/httpx"
+	"fmt"
 	"regexp"
 	"strings"
 	"time"
@@ -35,6 +36,7 @@ type MeOutput struct {
 	Goals         GoalsOutput `json:"goals"`
 	Onboarded     bool        `json:"onboarded"`
 	Timezone      string      `json:"timezone"`
+	Dashboard     []Widget    `json:"dashboard"`
 }
 
 func toMe(u User) MeOutput {
@@ -56,6 +58,7 @@ func toMe(u User) MeOutput {
 		Goals:         GoalsOutput(u.Goals),
 		Onboarded:     u.OnboardedAt != nil,
 		Timezone:      u.Timezone,
+		Dashboard:     u.Dashboard,
 	}
 }
 
@@ -85,9 +88,13 @@ type OnboardingInput struct {
 	BirthDate   string      `json:"birth_date"`
 	Sex         *string     `json:"sex"`
 	Goals       GoalsOutput `json:"goals"`
+	Dashboard   []Widget    `json:"dashboard"`
 }
 
 func (in *OnboardingInput) Validate(f *httpx.Fields) {
+	if in.Dashboard != nil {
+		validateWidgets(f, "dashboard", in.Dashboard)
+	}
 	f.Require("display_name", in.DisplayName)
 	f.MaxLen("display_name", in.DisplayName, maxDisplayName)
 	born, err := time.Parse(dateLayout, in.BirthDate)
@@ -123,5 +130,38 @@ func (in *OnboardingInput) toOnboarding() Onboarding {
 		BirthDate:   born,
 		Sex:         in.Sex,
 		Goals:       Goals(in.Goals),
+		Dashboard:   in.Dashboard,
+	}
+}
+
+const maxWidgets = 24
+
+var (
+	widgetKinds = []string{"scores", "recovery", "sleep", "effort", "stress", "goals", "hrv", "resting_hr", "steps", "workout"}
+	widgetSizes = []string{"s", "w", "m", "l"}
+)
+
+type DashboardInput struct {
+	Widgets []Widget `json:"widgets"`
+}
+
+func (in *DashboardInput) Validate(f *httpx.Fields) {
+	validateWidgets(f, "widgets", in.Widgets)
+}
+
+func validateWidgets(f *httpx.Fields, name string, widgets []Widget) {
+	if len(widgets) > maxWidgets {
+		f.Add(name, "has too many widgets")
+		return
+	}
+	seen := map[string]bool{}
+	for i, w := range widgets {
+		field := fmt.Sprintf("%s.%d", name, i)
+		f.OneOf(field+".kind", w.Kind, widgetKinds...)
+		f.OneOf(field+".size", w.Size, widgetSizes...)
+		if seen[w.Kind] {
+			f.Add(field+".kind", "is duplicated")
+		}
+		seen[w.Kind] = true
 	}
 }

@@ -73,6 +73,18 @@ func (s *Service) UpdateGoals(ctx context.Context, userID uuid.UUID, in GoalsInp
 	return toMe(u), nil
 }
 
+func (s *Service) UpdateDashboard(ctx context.Context, userID uuid.UUID, in DashboardInput) (MeOutput, error) {
+	widgets := in.Widgets
+	if widgets == nil {
+		widgets = []Widget{}
+	}
+	u, err := s.store.UpdateDashboard(ctx, userID, widgets)
+	if err != nil {
+		return MeOutput{}, err
+	}
+	return toMe(u), nil
+}
+
 func (s *Service) Location(ctx context.Context, userID uuid.UUID) (*time.Location, error) {
 	name, err := s.store.Timezone(ctx, userID)
 	if err != nil {
@@ -83,6 +95,14 @@ func (s *Service) Location(ctx context.Context, userID uuid.UUID) (*time.Locatio
 		return time.UTC, nil
 	}
 	return loc, nil
+}
+
+func (s *Service) BirthDate(ctx context.Context, userID uuid.UUID) (*time.Time, error) {
+	u, err := s.store.ByID(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	return u.BirthDate, nil
 }
 
 func (s *Service) Delete(ctx context.Context, id httpx.Identity) error {

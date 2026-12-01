@@ -58,7 +58,7 @@ export function LapsPanel({ laps, samples }: { laps: Lap[]; samples?: Samples })
 		<Panel icon={RiFlagLine} title={m.laps_title()}>
 			<div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 px-5 pt-5">
 				<div
-					className="relative text-right text-[11px] text-muted-foreground tabular-nums"
+					className="relative text-right text-2xs text-muted-foreground tabular-nums"
 					style={{ height: HEIGHT }}
 				>
 					{ticks.map((t) => (
@@ -87,7 +87,7 @@ export function LapsPanel({ laps, samples }: { laps: Lap[]; samples?: Samples })
 							>
 								<div className="flex h-full items-end">
 									<div
-										className="w-full rounded-t-[3px] transition-colors"
+										className="w-full rounded-t-xs transition-colors"
 										style={{
 											height: `${100 - y(l.pace)}%`,
 											background:
@@ -102,7 +102,7 @@ export function LapsPanel({ laps, samples }: { laps: Lap[]; samples?: Samples })
 					</div>
 				</div>
 				<span />
-				<div className="mt-1.5 flex gap-0.5 text-[11px] text-muted-foreground tabular-nums">
+				<div className="mt-1.5 flex gap-0.5 text-2xs text-muted-foreground tabular-nums">
 					{laps.map((l) => (
 						<span
 							key={l.index}

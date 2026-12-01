@@ -8,7 +8,12 @@ export type OnboardingValues = {
 	birth_date: string;
 	sex: Sex | null;
 	goals: { sleep_minutes: number; bedtime: string; steps: number; zone_minutes: number };
+	widgets: string[];
 };
+
+export const widgetsField = z
+	.array(z.string())
+	.check(z.minLength(1, { error: () => m.err_widgets() }));
 
 export const MIN_AGE = 13;
 

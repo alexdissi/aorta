@@ -12,8 +12,8 @@ export function EmptyMetric({
 }) {
 	return (
 		<div className="p-5">
-			<p className="text-[13px] text-muted-foreground">{description}</p>
-			<p className="mt-3 font-medium text-[40px] text-muted-foreground/50 tabular-nums leading-none tracking-tight">
+			<p className="text-sm text-muted-foreground">{description}</p>
+			<p className="mt-3 font-medium text-display text-muted-foreground/50 tabular-nums leading-none tracking-tight">
 				—
 			</p>
 			<div className={`relative mt-4 ${tall ? "h-40" : "h-24"}`}>
@@ -34,8 +34,8 @@ export function EmptyMetric({
 					/>
 				</svg>
 				<div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-					<p className="font-medium text-[13px]">{m.waiting_data()}</p>
-					<p className="mt-0.5 text-[12px] text-muted-foreground">{m.waiting_data_desc()}</p>
+					<p className="font-medium text-sm">{m.waiting_data()}</p>
+					<p className="mt-0.5 text-xs text-muted-foreground">{m.waiting_data_desc()}</p>
 				</div>
 			</div>
 		</div>

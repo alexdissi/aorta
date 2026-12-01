@@ -50,7 +50,7 @@ function Row({ track, x, hover }: { track: Track; x: number[]; hover: number | n
 		<div className="grid grid-cols-[6.5rem_minmax(0,1fr)] sm:grid-cols-[9.5rem_minmax(0,1fr)] items-stretch border-t first:border-t-0">
 			<div className="py-3 pr-4">
 				<p className="text-muted-foreground text-xs">{track.label}</p>
-				<p className="mt-1 whitespace-nowrap font-medium text-[13px] tabular-nums sm:text-[15px]">
+				<p className="mt-1 whitespace-nowrap font-medium text-sm tabular-nums sm:text-base">
 					{current != null ? track.format(current) : track.summary}
 				</p>
 			</div>
@@ -199,7 +199,7 @@ export function AnalysisPanel({
 						/>
 					)}
 				</div>
-				<div className="ml-[6.5rem] flex sm:ml-[9.5rem] justify-between border-t pt-2 pb-1 text-[11px] text-muted-foreground tabular-nums">
+				<div className="ml-[6.5rem] flex sm:ml-[9.5rem] justify-between border-t pt-2 pb-1 text-2xs text-muted-foreground tabular-nums">
 					<span>0 km</span>
 					<span>{km(total / 2)}</span>
 					<span>{km(total)}</span>

@@ -88,6 +88,15 @@ linters:
               desc: insights are independent from sign-in
             - pkg: aorta/internal/app
               desc: features never import the composition root
+        stress:
+          files: ['**/internal/stress/**']
+          deny:
+            - pkg: aorta/internal/connections
+              desc: stress never knows which source measured the data
+            - pkg: aorta/internal/auth
+              desc: stress is independent from sign-in
+            - pkg: aorta/internal/app
+              desc: features never import the composition root
         syncer:
           files: ['**/internal/syncer/**']
           deny:

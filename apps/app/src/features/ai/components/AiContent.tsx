@@ -89,7 +89,7 @@ export function AiContent() {
 									<p className="font-medium text-sm">{c.name}</p>
 									<p className="text-muted-foreground text-xs">{m.ai_by({ vendor: c.vendor })}</p>
 								</div>
-								<span className="font-mono text-[11px] text-muted-foreground">{m.soon()}</span>
+								<span className="font-mono text-2xs text-muted-foreground">{m.soon()}</span>
 							</li>
 						))}
 					</ul>

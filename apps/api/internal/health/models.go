@@ -147,8 +147,9 @@ type PendingRoute struct {
 }
 
 type HeartRateDay struct {
-	Day time.Time
-	BPM []int16
+	Day   time.Time
+	BPM   []int16
+	Steps []int16
 }
 
 type Batch struct {

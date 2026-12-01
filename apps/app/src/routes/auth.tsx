@@ -18,7 +18,7 @@ function AuthLayout() {
 					<LanguageSwitch />
 				</header>
 				<main className="flex flex-1 flex-col items-center justify-center">
-					<div className="w-full max-w-[380px]">
+					<div className="w-full max-w-95">
 						<a
 							href="/"
 							aria-label="Aorta"

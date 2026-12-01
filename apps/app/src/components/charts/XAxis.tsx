@@ -7,7 +7,7 @@ export function XAxis({ dates, gap }: { dates: string[]; gap: string }) {
 	const sparse = new Set(shown.filter((_, k) => (shown.length - 1 - k) % 2 === 1));
 	return (
 		<div
-			className={`mt-2 mb-3 flex ${gap} ${twoLines ? "h-7" : "h-4"} text-[11px] text-muted-foreground tabular-nums`}
+			className={`mt-2 mb-3 flex ${gap} ${twoLines ? "h-7" : "h-4"} text-2xs text-muted-foreground tabular-nums`}
 		>
 			{dates.map((d, i) => (
 				<span key={d} className="relative flex-1 text-center leading-tight">

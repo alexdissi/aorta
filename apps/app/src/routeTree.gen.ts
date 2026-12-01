@@ -20,6 +20,7 @@ import { Route as AppRecoveryRouteImport } from './routes/_app/recovery'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppSleepRouteImport } from './routes/_app/sleep'
 import { Route as AppSourcesRouteImport } from './routes/_app/sources'
+import { Route as AppStressRouteImport } from './routes/_app/stress'
 import { Route as AuthForgotPasswordRouteImport } from './routes/auth/forgot-password'
 import { Route as AuthLoginRouteImport } from './routes/auth/login'
 import { Route as AuthRegisterRouteImport } from './routes/auth/register'
@@ -81,6 +82,11 @@ const AppSourcesRoute = AppSourcesRouteImport.update({
   path: '/sources',
   getParentRoute: () => AppRoute,
 } as any)
+const AppStressRoute = AppStressRouteImport.update({
+  id: '/stress',
+  path: '/stress',
+  getParentRoute: () => AppRoute,
+} as any)
 const AuthForgotPasswordRoute = AuthForgotPasswordRouteImport.update({
   id: '/forgot-password',
   path: '/forgot-password',
@@ -123,6 +129,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof AppSettingsRoute
   '/sleep': typeof AppSleepRoute
   '/sources': typeof AppSourcesRoute
+  '/stress': typeof AppStressRoute
   '/auth/forgot-password': typeof AuthForgotPasswordRoute
   '/auth/login': typeof AuthLoginRoute
   '/auth/register': typeof AuthRegisterRoute
@@ -140,6 +147,7 @@ export interface FileRoutesByTo {
   '/settings': typeof AppSettingsRoute
   '/sleep': typeof AppSleepRoute
   '/sources': typeof AppSourcesRoute
+  '/stress': typeof AppStressRoute
   '/auth/forgot-password': typeof AuthForgotPasswordRoute
   '/auth/login': typeof AuthLoginRoute
   '/auth/register': typeof AuthRegisterRoute
@@ -160,6 +168,7 @@ export interface FileRoutesById {
   '/_app/settings': typeof AppSettingsRoute
   '/_app/sleep': typeof AppSleepRoute
   '/_app/sources': typeof AppSourcesRoute
+  '/_app/stress': typeof AppStressRoute
   '/auth/forgot-password': typeof AuthForgotPasswordRoute
   '/auth/login': typeof AuthLoginRoute
   '/auth/register': typeof AuthRegisterRoute
@@ -181,6 +190,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/sleep'
     | '/sources'
+    | '/stress'
     | '/auth/forgot-password'
     | '/auth/login'
     | '/auth/register'
@@ -198,6 +208,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/sleep'
     | '/sources'
+    | '/stress'
     | '/auth/forgot-password'
     | '/auth/login'
     | '/auth/register'
@@ -217,6 +228,7 @@ export interface FileRouteTypes {
     | '/_app/settings'
     | '/_app/sleep'
     | '/_app/sources'
+    | '/_app/stress'
     | '/auth/forgot-password'
     | '/auth/login'
     | '/auth/register'
@@ -312,6 +324,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSourcesRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/stress': {
+      id: '/_app/stress'
+      path: '/stress'
+      fullPath: '/stress'
+      preLoaderRoute: typeof AppStressRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/auth/forgot-password': {
       id: '/auth/forgot-password'
       path: '/forgot-password'
@@ -365,6 +384,7 @@ interface AppRouteChildren {
   AppSettingsRoute: typeof AppSettingsRoute
   AppSleepRoute: typeof AppSleepRoute
   AppSourcesRoute: typeof AppSourcesRoute
+  AppStressRoute: typeof AppStressRoute
   AppIndexRoute: typeof AppIndexRoute
   AppWorkoutsIdRoute: typeof AppWorkoutsIdRoute
   AppWorkoutsIndexRoute: typeof AppWorkoutsIndexRoute
@@ -378,6 +398,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppSettingsRoute: AppSettingsRoute,
   AppSleepRoute: AppSleepRoute,
   AppSourcesRoute: AppSourcesRoute,
+  AppStressRoute: AppStressRoute,
   AppIndexRoute: AppIndexRoute,
   AppWorkoutsIdRoute: AppWorkoutsIdRoute,
   AppWorkoutsIndexRoute: AppWorkoutsIndexRoute,

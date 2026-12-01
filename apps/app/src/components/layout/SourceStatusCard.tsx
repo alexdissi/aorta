@@ -28,13 +28,13 @@ export function SourceStatusCard() {
 					<ul className="min-w-0 space-y-2">
 						{connected.map((p) => (
 							<li key={p.id} className="min-w-0">
-								<p className="flex items-center gap-2 font-medium text-[13px]">
+								<p className="flex items-center gap-2 font-medium text-sm">
 									<span
 										className={`size-1.5 shrink-0 rounded-full ${p.connection?.status === "active" ? "bg-success" : "bg-warning"}`}
 									/>
 									<span className="truncate">{p.name}</span>
 								</p>
-								<p className="mt-0.5 truncate pl-3.5 text-[12px] text-muted-foreground">
+								<p className="mt-0.5 truncate pl-3.5 text-xs text-muted-foreground">
 									{sourceStatus(p, timeAgo)}
 								</p>
 							</li>
@@ -64,8 +64,8 @@ export function SourceStatusCard() {
 
 	return (
 		<div className="rounded-xl border bg-card/90 p-3 shadow-xs/5 backdrop-blur">
-			<p className="font-medium text-[13px]">{m.card_no_source_title()}</p>
-			<p className="mt-1 text-pretty text-[12px] text-muted-foreground leading-relaxed">
+			<p className="font-medium text-sm">{m.card_no_source_title()}</p>
+			<p className="mt-1 text-pretty text-xs text-muted-foreground leading-relaxed">
 				{m.card_no_source_body()}
 			</p>
 			<Button size="sm" variant="outline" className="mt-3 w-full" render={<Link to="/sources" />}>

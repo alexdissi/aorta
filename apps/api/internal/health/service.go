@@ -143,6 +143,10 @@ func (s *Service) MarkRouteUnavailable(ctx context.Context, connectionID uuid.UU
 	return s.store.MarkRouteUnavailable(ctx, connectionID, externalID)
 }
 
+func (s *Service) MinuteDays(ctx context.Context, userID uuid.UUID, r Range) ([]HeartRateDay, error) {
+	return s.store.MinuteDays(ctx, userID, r.From, r.To)
+}
+
 func (s *Service) HeartRate(ctx context.Context, userID uuid.UUID, day time.Time) (HeartRateDay, bool, error) {
 	return s.store.HeartRate(ctx, userID, day)
 }

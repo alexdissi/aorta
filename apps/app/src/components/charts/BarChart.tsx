@@ -30,7 +30,7 @@ export function BarChart({
 	return (
 		<div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3">
 			<div
-				className="relative text-right text-[11px] text-muted-foreground tabular-nums"
+				className="relative text-right text-2xs text-muted-foreground tabular-nums"
 				style={{ height }}
 			>
 				{ticks.map((t) => (
@@ -62,12 +62,12 @@ export function BarChart({
 								onPointerEnter={() => setHover(i)}
 							>
 								{totals[i] === 0 ? (
-									<span className="h-[2px] rounded-sm bg-foreground/15" />
+									<span className="h-0.5 rounded-sm bg-foreground/15" />
 								) : (
 									b.segments.map((s) => (
 										<span
 											key={s.key}
-											className="first:rounded-b-[3px] last:rounded-t-[3px]"
+											className="first:rounded-b-xs last:rounded-t-xs"
 											style={{ height: `${(s.value / top) * 100}%`, background: s.color }}
 										/>
 									))

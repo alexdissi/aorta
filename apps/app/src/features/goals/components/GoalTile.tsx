@@ -38,8 +38,8 @@ export function TileShell({
 	return (
 		<section className="flex flex-col rounded-2xl border bg-card p-5 shadow-xs/5 sm:p-6">
 			<header className="flex items-center gap-2.5">
-				<Icon className="size-[18px] text-muted-foreground" />
-				<h2 className="font-medium text-[15px]">{label}</h2>
+				<Icon className="size-4.5 text-muted-foreground" />
+				<h2 className="font-medium text-base">{label}</h2>
 				{action && <div className="ml-auto">{action}</div>}
 			</header>
 			{children}
@@ -47,7 +47,7 @@ export function TileShell({
 	);
 }
 
-export const bigNumber = "font-light text-[52px] tabular-nums leading-[0.9] tracking-[-0.04em]";
+export const bigNumber = "font-light text-display-lg tabular-nums leading-[0.9] tracking-[-0.04em]";
 
 export function GoalTile({
 	icon,

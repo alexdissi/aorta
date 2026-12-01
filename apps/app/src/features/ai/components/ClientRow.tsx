@@ -69,7 +69,7 @@ export function ClientRow({
 					<p className="flex items-center gap-2 font-medium text-sm">
 						{meta.name}
 						{connected && (
-							<span className="inline-flex items-center gap-1 rounded-md bg-mint px-1.5 py-0.5 font-normal text-[11px] text-mint-foreground">
+							<span className="inline-flex items-center gap-1 rounded-md bg-mint px-1.5 py-0.5 font-normal text-2xs text-mint-foreground">
 								<span className="size-1.5 rounded-full bg-current" />
 								{m.connected()}
 							</span>
@@ -126,7 +126,7 @@ export function ClientRow({
 					<ol className="space-y-2 text-sm">
 						{meta.steps().map((step, i) => (
 							<li key={step} className="flex gap-3">
-								<span className="grid size-5 shrink-0 place-items-center rounded-full bg-background font-medium text-[11px] tabular-nums">
+								<span className="grid size-5 shrink-0 place-items-center rounded-full bg-background font-medium text-2xs tabular-nums">
 									{i + 1}
 								</span>
 								<span className="text-pretty text-muted-foreground">{step}</span>

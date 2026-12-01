@@ -14,6 +14,7 @@ import (
 	"aorta/internal/platform/mail"
 	"aorta/internal/platform/secure"
 	"aorta/internal/scores"
+	"aorta/internal/stress"
 	"aorta/internal/syncer"
 	"aorta/internal/users"
 	"context"
@@ -36,6 +37,7 @@ type App struct {
 	Scores        *scores.Service
 	Insights      *insights.Service
 	MCP           *mcp.Service
+	Stress        *stress.Service
 }
 
 type HealthProvider interface {
@@ -169,6 +171,7 @@ func New(cfg Config, db *database.DB, log *slog.Logger, o *Overrides) (*App, err
 		Scores:        scoresSvc,
 		Insights:      insightsSvc,
 		MCP:           mcpSvc,
+		Stress:        stress.NewService(stress.Deps{Health: healthSvc, Profile: usersSvc, Now: now}),
 	}, nil
 }
 

@@ -26,7 +26,8 @@ func TestPasswordAccount(t *testing.T) {
 	}
 	goals := map[string]any{"sleep_minutes": 450, "bedtime": "22:30", "steps": 9000, "zone_minutes": 30}
 	old.do(http.MethodPut, "/api/me/onboarding", map[string]any{"display_name": "Ada", "birth_date": "2030-01-01", "goals": goals}).expect(http.StatusBadRequest)
-	old.do(http.MethodPut, "/api/me/onboarding", map[string]any{"display_name": "Ada", "birth_date": "1990-05-12", "sex": "female", "goals": goals}).expect(http.StatusOK)
+	old.do(http.MethodPut, "/api/me/onboarding", map[string]any{"display_name": "Ada", "birth_date": "1990-05-12", "goals": goals, "dashboard": []map[string]string{{"kind": "sleep", "size": "x"}}}).expect(http.StatusBadRequest)
+	old.do(http.MethodPut, "/api/me/onboarding", map[string]any{"display_name": "Ada", "birth_date": "1990-05-12", "sex": "female", "goals": goals, "dashboard": []map[string]string{{"kind": "sleep", "size": "m"}}}).expect(http.StatusOK)
 	if me := old.me(); me["onboarded"] != true || me["birth_date"] != "1990-05-12" || me["goals"].(map[string]any)["bedtime"] != "22:30" {
 		t.Fatalf("onboarding must be saved: %v", me)
 	}
@@ -34,6 +35,15 @@ func TestPasswordAccount(t *testing.T) {
 	old.do(http.MethodPut, "/api/me/goals", map[string]any{"sleep_minutes": 510, "steps": 12000, "zone_minutes": 40}).expect(http.StatusOK)
 	if goals := old.me()["goals"].(map[string]any); goals["steps"] != float64(12000) || goals["bedtime"] != nil {
 		t.Fatalf("goals must be updated: %v", goals)
+	}
+	if board := old.me()["dashboard"].([]any); len(board) != 1 || board[0].(map[string]any)["kind"] != "sleep" {
+		t.Fatalf("the dashboard picked during onboarding must be saved: %v", board)
+	}
+	old.do(http.MethodPut, "/api/me/dashboard", map[string]any{"widgets": []map[string]string{{"kind": "sleep", "size": "m"}, {"kind": "sleep", "size": "s"}}}).expect(http.StatusBadRequest)
+	old.do(http.MethodPut, "/api/me/dashboard", map[string]any{"widgets": []map[string]string{{"kind": "weather", "size": "m"}}}).expect(http.StatusBadRequest)
+	old.do(http.MethodPut, "/api/me/dashboard", map[string]any{"widgets": []map[string]string{{"kind": "stress", "size": "l"}, {"kind": "hrv", "size": "s"}}}).expect(http.StatusOK)
+	if board := old.me()["dashboard"].([]any); len(board) != 2 || board[0].(map[string]any)["kind"] != "stress" || board[1].(map[string]any)["size"] != "s" {
+		t.Fatalf("the dashboard must be saved in order: %v", board)
 	}
 
 	b := h.browser()

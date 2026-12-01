@@ -13,7 +13,7 @@ export function SettingsSection({
 	return (
 		<section className="grid items-start gap-4 border-t py-8 first:border-t-0 first:pt-0 md:grid-cols-[220px_minmax(0,1fr)] md:gap-10">
 			<div>
-				<h2 className="font-medium text-[15px]">{title}</h2>
+				<h2 className="font-medium text-base">{title}</h2>
 				{description && (
 					<p className="mt-1 text-pretty text-muted-foreground text-sm leading-relaxed">
 						{description}
@@ -40,9 +40,7 @@ export function SettingsRow({
 		<div className={cn("flex min-h-16 items-center gap-4 px-4 py-3", className)}>
 			<div className="min-w-0 flex-1">
 				<div className="truncate font-medium text-sm">{title}</div>
-				{detail && (
-					<div className="mt-0.5 truncate text-[13px] text-muted-foreground">{detail}</div>
-				)}
+				{detail && <div className="mt-0.5 truncate text-sm text-muted-foreground">{detail}</div>}
 			</div>
 			{action && <div className="flex shrink-0 items-center gap-2">{action}</div>}
 		</div>

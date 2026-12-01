@@ -15,12 +15,12 @@ import { completeOnboardingMutation } from "#/features/onboarding/services/onboa
 import { cn } from "#/lib/utils";
 import { m } from "#/paraglide/messages.js";
 import { OnboardingPreview } from "./OnboardingPreview";
-import { ActivityStep, BodyStep, NameStep, SleepStep } from "./OnboardingSteps";
+import { ActivityStep, BodyStep, DashboardStep, NameStep, SleepStep } from "./OnboardingSteps";
 
 type Step = {
 	title: () => string;
 	description: () => string;
-	validate: ("display_name" | "birth_date")[];
+	validate: ("display_name" | "birth_date" | "widgets")[];
 	body: ComponentType<{ form: OnboardingForm }>;
 };
 
@@ -43,6 +43,12 @@ const STEPS: Step[] = [
 		description: m.onb_activity_desc,
 		validate: [],
 		body: ActivityStep,
+	},
+	{
+		title: m.onb_dashboard_title,
+		description: m.onb_dashboard_desc,
+		validate: ["widgets"],
+		body: DashboardStep,
 	},
 ];
 
@@ -79,14 +85,15 @@ export function OnboardingContent() {
 					<LanguageSwitch />
 				</header>
 				<main className="flex flex-1 items-center justify-center py-10">
-					<form
-						className="w-full max-w-[400px]"
-						onSubmit={submitHandler({ handleSubmit: handleNext })}
-					>
-						<p className="font-mono text-[11.5px] text-muted-foreground">
+					<form className="w-full max-w-100" onSubmit={submitHandler({ handleSubmit: handleNext })}>
+						<p className="font-mono text-2xs text-muted-foreground">
 							{m.onb_step({ current: step + 1, total: STEPS.length })}
 						</p>
-						<div className="mt-3 grid grid-cols-4 gap-1.5" aria-hidden="true">
+						<div
+							className="mt-3 grid gap-1.5"
+							style={{ gridTemplateColumns: `repeat(${STEPS.length}, minmax(0, 1fr))` }}
+							aria-hidden="true"
+						>
 							{STEPS.map((s, i) => (
 								<span
 									key={s.title()}
@@ -101,10 +108,10 @@ export function OnboardingContent() {
 							key={step}
 							className="fade-in slide-in-from-bottom-1 animate-in duration-300 ease-out"
 						>
-							<h1 className="mt-10 text-balance font-semibold text-[32px] leading-[1.1] tracking-[-0.03em]">
+							<h1 className="mt-10 text-balance font-semibold text-display-sm leading-[1.1] tracking-[-0.03em]">
 								{current.title()}
 							</h1>
-							<p className="mt-3 text-pretty text-[15px] text-muted-foreground leading-relaxed">
+							<p className="mt-3 text-pretty text-base text-muted-foreground leading-relaxed">
 								{current.description()}
 							</p>
 							<div className="mt-8">

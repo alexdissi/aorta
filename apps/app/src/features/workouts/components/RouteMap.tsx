@@ -223,7 +223,7 @@ export function RouteMap({
 				for (const k of samples ? kmMarkers(samples) : []) {
 					const el = document.createElement("span");
 					el.className =
-						"grid size-5 place-items-center rounded-full border border-white/70 bg-black/75 font-medium text-[10px] text-white tabular-nums";
+						"grid size-5 place-items-center rounded-full border border-white/70 bg-black/75 font-medium text-2xs text-white tabular-nums";
 					el.textContent = String(k.km);
 					markers.push(new maplibre.Marker({ element: el }).setLngLat(k.at).addTo(instance));
 				}
@@ -271,7 +271,7 @@ export function RouteMap({
 				: `${Math.round(v)} m`;
 
 	return (
-		<div className="relative h-[320px] w-full overflow-hidden rounded-xl sm:h-[380px] lg:h-full lg:min-h-[380px]">
+		<div className="relative h-80 w-full overflow-hidden rounded-xl sm:h-95 lg:h-full lg:min-h-95">
 			<div ref={container} className="size-full" />
 			{hasPositions && (
 				<div className="absolute top-2.5 left-2.5 flex gap-0.5 rounded-lg bg-card/90 p-0.5 text-xs shadow-sm backdrop-blur">
@@ -288,7 +288,7 @@ export function RouteMap({
 				</div>
 			)}
 			{range && (
-				<div className="absolute bottom-2.5 left-2.5 rounded-lg bg-card/90 px-2.5 py-2 text-[11px] shadow-sm backdrop-blur">
+				<div className="absolute bottom-2.5 left-2.5 rounded-lg bg-card/90 px-2.5 py-2 text-2xs shadow-sm backdrop-blur">
 					<div
 						className="h-1.5 w-40 rounded-full"
 						style={{ background: `linear-gradient(90deg, ${RAMP.join(",")})` }}
