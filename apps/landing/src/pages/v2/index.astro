@@ -13,29 +13,31 @@ import phone from "../../assets/photos/app-mobile-fr-dark.png"
 const fmt = ["avif", "webp"] as const
 const questions = ["Est-ce que j'ai bien dormi ?", "Je peux faire du fractionné aujourd'hui ?", "Pourquoi ma VFC baisse cette semaine ?", "À quelle heure je me couche ce soir ?"]
 const stats = [
-  { value: "22 748", label: "personnes ont validé le modèle derrière ton Aorta Age", cite: "Google Research, 2026", href: "https://arxiv.org/abs/2611.08568" },
+  { value: "22 748", label: `personnes ont validé le modèle derrière ton ${brand.name} Age`, cite: "Google Research, 2026", href: "https://arxiv.org/abs/2611.08568" },
   { value: "60 000", label: "participants montrent que la régularité du sommeil compte plus que sa durée", cite: "SLEEP, 2024", href: "https://scholar.google.com/scholar?q=Sleep+regularity+is+a+stronger+predictor+of+mortality+risk+than+sleep+duration" },
   { value: "8 000", label: "pas par jour, là où le bénéfice sur la mortalité commence à plafonner", cite: "The Lancet Public Health, 2022", href: "https://scholar.google.com/scholar?q=Daily+steps+and+all-cause+mortality+a+meta-analysis+of+15+international+cohorts" },
 ]
 const faq = [
-  ["Quelles montres fonctionnent avec Aorta ?", "Toutes celles qui envoient leurs données à Google Health : Fitbit Air, les autres Fitbit et les Pixel Watch. Aorta lit en lecture seule le sommeil, la fréquence cardiaque, la VFC, la respiration, l'oxygène, la température, l'activité et les séances."],
+  [`Quelles montres fonctionnent avec ${brand.name} ?`, `Toutes celles qui envoient leurs données à Google Health : Fitbit Air, les autres Fitbit et les Pixel Watch. ${brand.name} lit en lecture seule le sommeil, la fréquence cardiaque, la VFC, la respiration, l'oxygène, la température, l'activité et les séances.`],
   ["Comment mon IA lit mes données ?", "Tu crées un lien privé dans tes réglages et tu l'ajoutes comme connecteur dans Claude, ChatGPT ou Gemini. Ton IA lit tes vraies données au moment où tu poses la question, et chaque lien se révoque en un clic."],
   ["Mes données sont-elles vendues ?", "Non. Elles servent uniquement à calculer tes scores. Les accès Google sont chiffrés, et supprimer ton compte efface tout immédiatement."],
-  ["Combien d'historique je retrouve ?", "Six mois dès la connexion, puis Aorta synchronise toutes les 20 minutes. Ton historique continue de grandir au-delà de ce que Google garde."],
-  ["Aorta remplace-t-il un médecin ?", "Non. Les scores sont des estimations calculées par rapport à ta propre normale. Ils t'aident à décider de ta journée, pas à poser un diagnostic."],
+  ["Combien d'historique je retrouve ?", `Six mois dès la connexion, puis ${brand.name} synchronise toutes les 20 minutes. Ton historique continue de grandir au-delà de ce que Google garde.`],
+  [`${brand.name} remplace-t-il un médecin ?`, "Non. Les scores sont des estimations calculées par rapport à ta propre normale. Ils t'aident à décider de ta journée, pas à poser un diagnostic."],
 ]
 const hypno = [3, 2, 2, 1, 1, 2, 3, 2, 1, 2, 2, 3, 3, 2, 1, 2, 3, 3, 4, 3]
+import { brand } from "../../brand"
+import BrandMark from "../../components/BrandMark.astro"
 ---
 
-<Base title="Aorta · Écoute ton corps">
+<Base title={`${brand.name} · Écoute ton corps`}>
   <section class="relative isolate flex min-h-[100svh] flex-col overflow-hidden">
     <Picture src={sky} formats={fmt} widths={[800, 1400, 2400]} sizes="100vw" alt="" loading="eager" fetchpriority="high" class="absolute inset-0 -z-20 size-full object-cover" />
     <div class="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgb(10_20_40/35%)_0%,rgb(10_20_40/10%)_40%,rgb(14_15_16/40%)_75%,#0e0f10_100%)]"></div>
 
     <header class="glass-dark mx-3 mt-3 flex h-16 items-center rounded-[14px] px-4 sm:mx-6 sm:mt-6 sm:px-5">
       <a href="/v2" class="flex items-center gap-2.5">
-        <span class="grid size-8 place-items-center rounded-[9px] bg-[#0b0b0e]"><img src="/mark.svg" alt="" width="18" height="18" /></span>
-        <span class="font-semibold text-[16px] tracking-tight">Aorta</span>
+        <BrandMark size={32} />
+        <span class="font-semibold text-[16px] tracking-tight">{brand.name}</span>
       </a>
       <nav class="mx-auto hidden items-center gap-1.5 md:flex">
         {["Produit", "Science", "Ton IA", "Questions"].map((l, i) => (
@@ -56,7 +58,7 @@ const hypno = [3, 2, 2, 1, 1, 2, 3, 2, 1, 2, 2, 3, 3, 2, 1, 2, 3, 3, 4, 3]
         <em class="font-light">Écoute</em> ton corps.
       </h1>
       <p class="rise mt-7 max-w-[34rem] text-[17px] leading-relaxed" style="animation-delay:160ms">
-        <span class="font-medium">Aorta est ton coach santé personnel.</span>
+        <span class="font-medium">{brand.name} est ton coach santé personnel.</span>
         <span class="block text-white/70">Récupération, sommeil, effort et âge santé, calculés sur tes données Google Health par rapport à ta propre normale.</span>
       </p>
       <a href="/v2/signup" class="rise mono-label mt-8 inline-flex h-12 items-center gap-2 rounded-[10px] bg-white px-5 text-[12.5px] text-[#0e0f10] transition-colors hover:bg-[#ece8e1]" style="animation-delay:240ms">
@@ -70,7 +72,7 @@ const hypno = [3, 2, 2, 1, 1, 2, 3, 2, 1, 2, 2, 3, 3, 2, 1, 2, 3, 3, 4, 3]
       <p class="rise mt-6 text-[15px] text-white/65" style="animation-delay:420ms">Mesure tout. Demande tout.</p>
 
       <div class="rise mt-7 flex items-center gap-4 text-white/90 sm:gap-10" style="animation-delay:500ms">
-        {[["Google Research", "Aorta Age · 2026"], ["Claude · ChatGPT", "Gemini · MCP"]].map(([top, bottom]) => (
+        {[["Google Research", `${brand.name} Age · 2026`], ["Claude · ChatGPT", "Gemini · MCP"]].map(([top, bottom]) => (
           <div class="flex items-center gap-2">
             <Laurel side="left" />
             <div class="text-center leading-tight">
@@ -87,7 +89,7 @@ const hypno = [3, 2, 2, 1, 1, 2, 3, 2, 1, 2, 2, 3, 3, 2, 1, 2, 3, 3, 4, 3]
   <section id="how" class="scroll-mt-6 px-3 pt-24 pb-28 sm:px-6">
     <div data-reveal class="mx-auto max-w-[44rem] text-center">
       <h2 class="serif text-[52px] leading-none tracking-[-0.02em] sm:text-[68px]"><em class="font-light">Comment</em> ça marche</h2>
-      <p class="mx-auto mt-5 max-w-[32rem] text-[15.5px] text-white/65 leading-relaxed">Connecte ton compte Google, Aorta remonte six mois d'historique puis lit ta journée chaque matin, toujours par rapport à toi.</p>
+      <p class="mx-auto mt-5 max-w-[32rem] text-[15.5px] text-white/65 leading-relaxed">Connecte ton compte Google, {brand.name} remonte six mois d'historique puis lit ta journée chaque matin, toujours par rapport à toi.</p>
       <a href="#science" class="mono-label mt-6 inline-flex h-10 items-center rounded-[8px] bg-white/10 px-4 text-[11.5px] text-white/85 hover:bg-white/15">Voir la science</a>
     </div>
 
@@ -136,7 +138,7 @@ const hypno = [3, 2, 2, 1, 1, 2, 3, 2, 1, 2, 2, 3, 3, 2, 1, 2, 3, 3, 4, 3]
           </div>
           <div class="mt-3 flex items-center gap-2 text-[12px] text-white/60">
             <img src="/logos/claude.svg" alt="" width="14" height="14" />
-            <span class="mono-label text-[10px]">Aorta · get_health_summary</span>
+            <span class="mono-label text-[10px]">{brand.name} · get_health_summary</span>
           </div>
           <p class="mt-2 text-[13.5px] text-white/85 leading-relaxed">Oui, en douceur. Ta VFC remonte et ta récupération devrait passer au-dessus de 67 % si tu dors 8 h cette nuit.</p>
           <div class="mt-4 flex h-11 items-center rounded-[10px] border border-white/12 bg-white/5 pr-1.5 pl-3.5 text-[13px] text-white/45">
@@ -155,7 +157,7 @@ const hypno = [3, 2, 2, 1, 1, 2, 3, 2, 1, 2, 2, 3, 3, 2, 1, 2, 3, 3, 4, 3]
   <section id="science" class="scroll-mt-6 px-3 pb-28 sm:px-6">
     <div data-reveal class="mx-auto max-w-[44rem] text-center">
       <h2 class="serif text-[48px] leading-none tracking-[-0.02em] sm:text-[64px]"><em class="font-light">Pourquoi</em> ta normale compte</h2>
-      <p class="mx-auto mt-5 max-w-[32rem] text-[15.5px] text-white/65">Chaque score d'Aorta s'appuie sur une recherche publiée, et se lit par rapport à toi, jamais à une moyenne.</p>
+      <p class="mx-auto mt-5 max-w-[32rem] text-[15.5px] text-white/65">Chaque score de {brand.name} s'appuie sur une recherche publiée, et se lit par rapport à toi, jamais à une moyenne.</p>
     </div>
     <div class="mx-auto mt-14 grid max-w-[1240px] gap-3 md:grid-cols-3">
       {stats.map((s, i) => (
@@ -172,13 +174,13 @@ const hypno = [3, 2, 2, 1, 1, 2, 3, 2, 1, 2, 2, 3, 3, 2, 1, 2, 3, 3, 4, 3]
     <div data-reveal class="mx-auto grid max-w-[1240px] items-center gap-3 overflow-hidden rounded-[24px] bg-[#050506] md:grid-cols-2">
       <div class="flex justify-center px-6 pt-14 md:pt-16">
         <div class="w-[260px] overflow-hidden rounded-t-[40px] border-[7px] border-b-0 border-[#26262a] bg-[#26262a]">
-          <Picture src={phone} formats={fmt} widths={[520]} sizes="260px" alt="Aorta sur iPhone" class="block w-full rounded-t-[33px]" />
+          <Picture src={phone} formats={fmt} widths={[520]} sizes="260px" alt={`${brand.name} sur iPhone`} class="block w-full rounded-t-[33px]" />
         </div>
       </div>
       <div class="px-8 py-14 md:pr-16">
         <h2 class="serif text-[48px] leading-[1.02] tracking-[-0.02em] sm:text-[56px]">Ton matin<br />en un regard.</h2>
         <p class="mt-5 max-w-[28rem] text-[15.5px] text-white/70 leading-relaxed">Le verdict du jour d'abord, puis ce qui l'explique. Une synchro toutes les 20 minutes, sur ton téléphone comme sur ordinateur.</p>
-        <a href="/v2/signup" class="mono-label mt-8 inline-flex h-11 items-center gap-2 rounded-[10px] bg-[#cdeee6] px-5 text-[12px] text-[#0b4d40] transition-colors hover:bg-[#b9e6da]">Essayer Aorta <Icon name="arrow-right" size={14} /></a>
+        <a href="/v2/signup" class="mono-label mt-8 inline-flex h-11 items-center gap-2 rounded-[10px] bg-[#cdeee6] px-5 text-[12px] text-[#0b4d40] transition-colors hover:bg-[#b9e6da]">Essayer {brand.name} <Icon name="arrow-right" size={14} /></a>
       </div>
     </div>
   </section>
@@ -217,7 +219,7 @@ const hypno = [3, 2, 2, 1, 1, 2, 3, 2, 1, 2, 2, 3, 3, 2, 1, 2, 3, 3, 4, 3]
   </section>
 
   <footer class="mx-auto flex max-w-[1240px] flex-col gap-3 px-6 py-10 text-[13px] text-white/50 sm:flex-row sm:justify-between">
-    <span>Aorta · Pas un dispositif médical, les scores sont des estimations</span>
+    <span>{brand.name} · Pas un dispositif médical, les scores sont des estimations</span>
     <span class="flex gap-5"><a href="/privacy" class="hover:text-white">Confidentialité</a><a href="/terms" class="hover:text-white">Conditions</a><a href="https://unsplash.com" class="hover:text-white">Photos Unsplash</a></span>
   </footer>
 </Base>

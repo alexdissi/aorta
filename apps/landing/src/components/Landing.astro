@@ -4,6 +4,9 @@ import { content, type Lang } from "../content"
 import Layout from "./Layout.astro"
 import Icon from "./Icon.astro"
 import Chat from "./Chat.astro"
+import IosPhone from "./IosPhone.astro"
+import Wordmark from "./Wordmark.astro"
+import { brand } from "../brand"
 import hero from "../assets/photos/hero.jpg"
 import night from "../assets/photos/night.jpg"
 import valley from "../assets/photos/valley.jpg"
@@ -11,14 +14,11 @@ import forest from "../assets/photos/forest.jpg"
 import sleep from "../assets/photos/sleep.jpg"
 import recovery from "../assets/photos/recovery.jpg"
 import activity from "../assets/photos/activity.jpg"
+import stress from "../assets/v2/mist.jpg"
 import deskFrLight from "../assets/photos/app-desktop-fr-light.png"
 import deskFrDark from "../assets/photos/app-desktop-fr-dark.png"
 import deskEnLight from "../assets/photos/app-desktop-en-light.png"
 import deskEnDark from "../assets/photos/app-desktop-en-dark.png"
-import mobFrLight from "../assets/photos/app-mobile-fr-light.png"
-import mobFrDark from "../assets/photos/app-mobile-fr-dark.png"
-import mobEnLight from "../assets/photos/app-mobile-en-light.png"
-import mobEnDark from "../assets/photos/app-mobile-en-dark.png"
 
 interface Props {
   lang: Lang
@@ -27,10 +27,10 @@ interface Props {
 
 const { lang, autoLang } = Astro.props
 const c = content[lang]
-const photos = { sleep, recovery, activity, forest }
+const photos = { sleep, recovery, activity, stress, forest }
 const shots = {
-  fr: { desktop: [deskFrLight, deskFrDark], mobile: [mobFrLight, mobFrDark] },
-  en: { desktop: [deskEnLight, deskEnDark], mobile: [mobEnLight, mobEnDark] },
+  fr: { desktop: [deskFrLight, deskFrDark] },
+  en: { desktop: [deskEnLight, deskEnDark] },
 }[lang]
 const fmt = ["avif", "webp"] as const
 const nav: [string, string][] = [
@@ -44,9 +44,17 @@ const circ = 2 * Math.PI * r
 const glass = "border border-white/25 bg-white/12 backdrop-blur-xl"
 const label = "inline-flex h-7 items-center rounded-full border border-line bg-card px-3 text-[12px] text-ink-2"
 const h2 = "font-medium text-[38px] leading-[1.05] tracking-[-0.03em] sm:text-[56px]"
-const googleButton =
-  "inline-flex h-12 items-center gap-2.5 rounded-full bg-white pr-5 pl-2 font-medium text-[15px] text-[#1b1714] shadow-[0_1px_2px_rgb(0_0_0/8%),0_8px_24px_rgb(0_0_0/10%)] transition-[transform,box-shadow] duration-200 ease-out hover:shadow-[0_1px_2px_rgb(0_0_0/8%),0_12px_32px_rgb(0_0_0/14%)] active:scale-[0.98]"
+const primaryButton =
+  "inline-flex h-12 items-center gap-2 rounded-full bg-white px-6 font-medium text-[15px] text-[#1b1714] shadow-[0_1px_2px_rgb(0_0_0/8%),0_8px_24px_rgb(0_0_0/10%)] transition-[transform,box-shadow] duration-200 ease-out hover:shadow-[0_1px_2px_rgb(0_0_0/8%),0_12px_32px_rgb(0_0_0/14%)] active:scale-[0.98]"
 const quote = lang === "fr" ? `« ${c.quote.text} »` : `“${c.quote.text}”`
+const sources: [string, string, boolean][] = [
+  ["/logos/sources/apple.svg", "#fff", false],
+  ["/logos/sources/garmin.webp", "#fff", true],
+  ["/logos/sources/oura.webp", "#000", true],
+  ["/logos/sources/whoop.webp", "#000", false],
+  ["/logos/sources/google.svg", "#fff", false],
+  ["/logos/sources/strava.webp", "#fc4c02", true],
+]
 const privacyIcons = ["lock", "key", "unlink", "trash"] as const
 ---
 
@@ -65,17 +73,14 @@ const privacyIcons = ["lock", "key", "unlink", "trash"] as const
       />
       <div class="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgb(18_14_24/45%)_0%,rgb(18_14_24/10%)_45%,rgb(18_14_24/0%)_60%,rgb(18_14_24/45%)_100%)]"></div>
 
-      <header class="flex items-center gap-4 px-5 pt-5 sm:px-8 sm:pt-6">
-        <a href={lang === "fr" ? "/" : "/en/"} class="flex items-center gap-2.5">
-          <span class="grid size-9 place-items-center rounded-[11px] bg-[#0b0b0e]/80 backdrop-blur-md">
-            <img src="/mark.svg" alt="" width="20" height="20" />
-          </span>
-          <span class="font-semibold text-[17px] tracking-tight">Aorta</span>
+      <header class="flex items-center gap-4 px-5 pt-5 sm:px-8 sm:pt-6 lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+        <a href={lang === "fr" ? "/" : "/en/"} class="justify-self-start" aria-label={brand.name}>
+          <Wordmark tone="dark" class="h-7 sm:h-8" />
         </a>
-        <nav class={`mx-auto hidden h-11 items-center gap-1 rounded-full px-2 text-[14px] md:flex ${glass}`}>
-          {nav.map(([href, text]) => <a href={href} class="rounded-full px-4 py-2 text-white/90 transition-colors hover:bg-white/15 hover:text-white">{text}</a>)}
+        <nav class={`hidden h-10 items-center rounded-full p-1 text-[14px] lg:flex ${glass}`}>
+          {nav.map(([href, text]) => <a href={href} class="flex h-8 items-center rounded-full px-4 text-white/85 transition-colors hover:bg-white/10 hover:text-white">{text}</a>)}
         </nav>
-        <div class="ml-auto flex items-center gap-2 md:ml-0">
+        <div class="ml-auto flex items-center gap-2 justify-self-end lg:ml-0">
           <div class={`hidden h-10 items-center rounded-full p-1 text-[12px] sm:flex ${glass}`} role="group" aria-label={c.nav.lang}>
             {(["fr", "en"] as const).map((l) => (
               <button type="button" data-lang={l} aria-pressed={lang === l} class={`h-8 rounded-full px-2.5 transition-colors hover:text-white ${lang === l ? "bg-white/20 text-white" : "text-white/75"}`}>{l.toUpperCase()}</button>
@@ -84,13 +89,19 @@ const privacyIcons = ["lock", "key", "unlink", "trash"] as const
           <button type="button" data-theme-toggle aria-label={c.nav.theme} title={c.nav.theme} class={`grid size-10 place-items-center rounded-full text-white transition-colors hover:bg-white/20 ${glass}`}>
             <Icon name="sun" class="dark:hidden" /><Icon name="moon" class="hidden dark:block" />
           </button>
-          <a href="/app" class="inline-flex h-10 items-center rounded-full bg-white px-4 font-medium text-[14px] text-[#1b1714] transition-colors hover:bg-[#f5f2ee]">{c.nav.open}</a>
+          <a href="/app" class="inline-flex h-10 items-center whitespace-nowrap rounded-full bg-white px-4 font-medium text-[14px] text-[#1b1714] transition-colors hover:bg-[#f5f2ee]">{c.nav.open}</a>
         </div>
       </header>
 
       <div class="flex flex-1 flex-col items-center px-5 pt-[12vh] text-center sm:pt-[13vh]">
         <span class="rise inline-flex h-7 items-center rounded-full border border-white/25 bg-white/15 px-3 text-[12px] text-white backdrop-blur-md">
-          <span class="mr-2 grid size-4 place-items-center rounded-full bg-white"><img src="/logos/google.svg" alt="" width="11" height="11" /></span>
+          <span class="mr-2.5 -ml-1.5 flex">
+            {sources.map(([src, bg, bleed], i) => (
+              <span class={`grid size-5 place-items-center overflow-hidden rounded-full ring-2 ring-white/20 ${i ? "-ml-1.5" : ""}`} style={`background:${bg}`}>
+                <img src={src} alt="" width="20" height="20" class={bleed ? "size-full object-cover" : "size-3 object-contain"} />
+              </span>
+            ))}
+          </span>
           {c.hero.eyebrow}
         </span>
         <h1 class="rise mt-6 max-w-[13ch] text-balance font-medium text-[40px] leading-[1.02] tracking-[-0.035em] [text-shadow:0_2px_30px_rgb(0_0_0/18%)] sm:text-[72px] lg:text-[84px]" style="animation-delay:80ms">
@@ -98,8 +109,7 @@ const privacyIcons = ["lock", "key", "unlink", "trash"] as const
         </h1>
         <p class="rise mt-6 max-w-[34rem] text-[17px] text-white/85 leading-[1.55] sm:text-[19px]" style="animation-delay:160ms">{c.hero.sub}</p>
         <div class="rise mt-9 flex flex-wrap items-center justify-center gap-3" style="animation-delay:240ms">
-          <a href="/app" class={googleButton}>
-            <span class="grid size-8 place-items-center rounded-full bg-[#f5f2ee]"><img src="/logos/google.svg" alt="" width="16" height="16" /></span>
+          <a href="/app" class={primaryButton}>
             {c.hero.primary}
           </a>
           <a href="#app" class="inline-flex h-12 items-center gap-2 rounded-full border border-white/30 bg-white/10 px-5 text-[15px] backdrop-blur-md transition-colors hover:bg-white/20">
@@ -156,11 +166,11 @@ const privacyIcons = ["lock", "key", "unlink", "trash"] as const
 
     <section class="mx-auto w-full max-w-[1240px] px-5 sm:px-8">
       <p data-reveal class="text-[15px] text-ink-2">{c.moments.label}</p>
-      <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         {c.moments.items.map((m, i) => (
           <div data-reveal style={`transition-delay:${i * 80}ms`} class={i % 2 === 1 ? "lg:mt-10" : ""}>
             <article class="group relative aspect-[3/4] overflow-hidden rounded-[24px] text-white">
-              <Picture src={photos[m.img as keyof typeof photos]} formats={fmt} widths={[400, 640, 900]} sizes="(min-width: 1024px) 300px, (min-width: 640px) 50vw, 100vw" alt="" class="absolute inset-0 size-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]" />
+              <Picture src={photos[m.img as keyof typeof photos]} formats={fmt} widths={[400, 640, 900]} sizes="(min-width: 1024px) 240px, (min-width: 640px) 50vw, 100vw" alt="" class="absolute inset-0 size-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]" />
               <div class="absolute inset-0 bg-[linear-gradient(180deg,transparent_40%,rgb(10_8_12/72%)_100%)]"></div>
               <span class="absolute top-4 left-4 inline-flex h-7 items-center rounded-full border border-white/25 bg-white/15 px-3 font-mono text-[11.5px] backdrop-blur-md">{m.stat}</span>
               <div class="absolute inset-x-0 bottom-0 p-5">
@@ -190,20 +200,17 @@ const privacyIcons = ["lock", "key", "unlink", "trash"] as const
         <div class="relative isolate overflow-hidden rounded-[22px] px-4 pt-14 sm:rounded-[28px] sm:px-14 sm:pt-20 lg:px-24">
           <Picture src={valley} formats={fmt} widths={[800, 1400, 2000]} sizes="100vw" alt="" class="absolute inset-0 -z-10 size-full object-cover" />
           <div data-reveal class="relative mx-auto max-w-[1100px]">
-            <div class="overflow-hidden rounded-t-[16px] border border-white/40 bg-white shadow-[0_30px_80px_rgb(0_0_0/30%)] dark:bg-[#0c0b0d]">
+            <div class="hidden overflow-hidden rounded-t-[16px] border border-white/40 bg-white shadow-[0_30px_80px_rgb(0_0_0/30%)] md:block dark:bg-[#0c0b0d]">
               <div class="flex items-center gap-2 border-line border-b bg-paper px-4 py-2.5">
                 <span class="size-2.5 rounded-full bg-[#ff5f57]"></span>
                 <span class="size-2.5 rounded-full bg-[#febc2e]"></span>
                 <span class="size-2.5 rounded-full bg-[#28c840]"></span>
-                <span class="mx-auto rounded-md bg-card px-3 py-0.5 font-mono text-[11.5px] text-ink-3">aorta.soller.synology.me/app</span>
+                <span class="mx-auto rounded-md bg-card px-3 py-0.5 font-mono text-[11.5px] text-ink-3">{brand.domain}/app</span>
               </div>
-              <Picture src={shots.desktop[0]} formats={fmt} widths={[800, 1440, 2200]} sizes="(min-width: 1200px) 1100px, 100vw" alt="Aorta" class="block w-full dark:hidden" />
-              <Picture src={shots.desktop[1]} formats={fmt} widths={[800, 1440, 2200]} sizes="(min-width: 1200px) 1100px, 100vw" alt="Aorta" class="hidden w-full dark:block" />
+              <Picture src={shots.desktop[0]} formats={fmt} widths={[800, 1440, 2200]} sizes="(min-width: 1200px) 1100px, 100vw" alt={brand.name} class="block w-full dark:hidden" />
+              <Picture src={shots.desktop[1]} formats={fmt} widths={[800, 1440, 2200]} sizes="(min-width: 1200px) 1100px, 100vw" alt={brand.name} class="hidden w-full dark:block" />
             </div>
-            <div class="absolute -right-4 bottom-10 hidden w-[210px] overflow-hidden rounded-[34px] border-[6px] border-[#16131a] bg-[#16131a] shadow-[0_30px_70px_rgb(0_0_0/35%)] lg:block xl:-right-12">
-              <Picture src={shots.mobile[0]} formats={fmt} widths={[420]} sizes="210px" alt="" class="block w-full rounded-[28px] dark:hidden" />
-              <Picture src={shots.mobile[1]} formats={fmt} widths={[420]} sizes="210px" alt="" class="hidden w-full rounded-[28px] dark:block" />
-            </div>
+            <IosPhone c={c.product.phone} class="mx-auto mb-[-120px] md:hidden lg:absolute lg:-right-6 lg:bottom-12 lg:mb-0 lg:block xl:-right-14" />
           </div>
         </div>
       </div>
@@ -217,13 +224,13 @@ const privacyIcons = ["lock", "key", "unlink", "trash"] as const
         </div>
         <div class="mt-16 grid gap-12 md:grid-cols-3 md:gap-10">
           {c.science.items.map((s, i) => (
-            <div data-reveal style={`transition-delay:${i * 90}ms`} class="border-line border-t pt-6">
+            <div data-reveal style={`transition-delay:${i * 90}ms`} class="flex flex-col border-line border-t pt-6">
               <div class="flex items-baseline gap-2">
                 <span class="num font-light text-[56px] leading-none tracking-[-0.04em] sm:text-[64px]">{s.stat}</span>
                 <span class="text-[15px] text-ink-3">{s.unit}</span>
               </div>
-              <p class="mt-5 text-[15px] text-ink-2 leading-relaxed">{s.body}</p>
-              <a href={s.href} target="_blank" rel="noreferrer" class="mt-5 inline-flex items-center gap-1.5 text-[13px] text-ink transition-colors hover:text-coral">
+              <p class="mt-5 mb-5 text-[15px] text-ink-2 leading-relaxed">{s.body}</p>
+              <a href={s.href} target="_blank" rel="noreferrer" class="mt-auto inline-flex self-start items-center gap-1.5 text-[13px] text-ink transition-colors hover:text-coral">
                 {s.cite} <Icon name="arrow-up-right" size={14} />
               </a>
             </div>
@@ -244,17 +251,18 @@ const privacyIcons = ["lock", "key", "unlink", "trash"] as const
     </section>
 
     <section id="ai" class="scroll-mt-4 py-32 sm:py-40">
-      <div class="mx-auto grid w-full max-w-[1240px] items-center gap-14 px-5 sm:px-8 lg:grid-cols-2 lg:gap-20">
-        <div data-reveal>
+      <div data-chat data-reveal data-ai="claude" class="mx-auto grid w-full max-w-[1240px] items-center gap-14 px-5 sm:px-8 lg:grid-cols-2 lg:gap-20">
+        <div>
           <span class={label}>{c.ai.label}</span>
           <h2 class="mt-5 max-w-[16ch] font-medium text-[38px] leading-[1.05] tracking-[-0.03em] sm:text-[52px]">{c.ai.title}</h2>
           <p class="mt-6 max-w-[34rem] text-[17px] text-ink-2 leading-[1.6]">{c.ai.body}</p>
-          <div class="mt-8 flex flex-wrap items-center gap-3">
-            <span class="inline-flex h-11 items-center gap-2.5 rounded-full border border-line bg-card pr-4 pl-3 text-[14px]"><img src="/logos/claude.svg" alt="" width="20" height="20" />Claude</span>
-            <span class="inline-flex h-11 items-center gap-2.5 rounded-full border border-line bg-card pr-4 pl-3 text-[14px]">
-              <img src="/logos/openai-dark.svg" alt="" width="20" height="20" class="dark:hidden" /><img src="/logos/openai.svg" alt="" width="20" height="20" class="hidden dark:block" />ChatGPT
-            </span>
-            <span class="inline-flex h-11 items-center gap-2.5 rounded-full border border-line bg-card pr-4 pl-3 text-[14px]"><img src="/logos/gemini.svg" alt="" width="20" height="20" />Gemini</span>
+          <div class="mt-8 flex flex-wrap items-center gap-3" role="tablist">
+            {[["claude", "Claude", "/logos/claude.svg", ""], ["chatgpt", "ChatGPT", "/logos/openai-dark.svg", "/logos/openai.svg"], ["gemini", "Gemini", "/logos/gemini.svg", ""]].map(([id, name, logo, dark]) => (
+              <button type="button" role="tab" data-ai-tab={id} class="inline-flex h-11 items-center gap-2.5 rounded-full border border-line bg-card pr-4 pl-3 text-[14px] text-ink-2 transition-colors hover:text-ink">
+                {dark ? <><img src={logo} alt="" width="20" height="20" class="dark:hidden" /><img src={dark} alt="" width="20" height="20" class="hidden dark:block" /></> : <img src={logo} alt="" width="20" height="20" />}
+                {name}
+              </button>
+            ))}
           </div>
           <p class="mt-6 text-[13px] text-ink-3">{c.ai.tools}</p>
         </div>
@@ -289,8 +297,7 @@ const privacyIcons = ["lock", "key", "unlink", "trash"] as const
         <div data-reveal class="flex min-h-[520px] flex-col items-center justify-center px-6 py-24 text-center">
           <h2 class="max-w-[16ch] font-medium text-[40px] leading-[1.05] tracking-[-0.03em] sm:text-[64px]">{c.cta.title}</h2>
           <p class="mt-5 max-w-[30rem] text-[17px] text-white/85">{c.cta.sub}</p>
-          <a href="/app" class={`mt-9 ${googleButton}`}>
-            <span class="grid size-8 place-items-center rounded-full bg-[#f5f2ee]"><img src="/logos/google.svg" alt="" width="16" height="16" /></span>
+          <a href="/app" class={`mt-9 ${primaryButton}`}>
             {c.cta.primary}
           </a>
         </div>
@@ -300,8 +307,7 @@ const privacyIcons = ["lock", "key", "unlink", "trash"] as const
 
   <footer class="mx-auto flex w-full max-w-[1240px] flex-col gap-4 px-5 py-10 text-[13px] text-ink-3 sm:px-8 md:flex-row md:items-center md:justify-between">
     <div class="flex items-center gap-2.5">
-      <span class="grid size-7 place-items-center rounded-[8px] bg-[#0b0b0e]"><img src="/mark.svg" alt="" width="16" height="16" /></span>
-      <span class="text-ink">Aorta</span>
+      <Wordmark class="h-5" />
       <span>· {c.footer.medical}</span>
     </div>
     <div class="flex flex-wrap items-center gap-5">

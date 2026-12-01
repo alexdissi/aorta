@@ -1,0 +1,21 @@
+---
+import { brand } from "../brand"
+
+interface Props {
+  tone?: "auto" | "light" | "dark"
+  class?: string
+}
+
+const { tone = "auto", class: className = "h-7" } = Astro.props
+---
+
+{tone === "dark" ? (
+  <img src={brand.wordmarkOnDark} alt={brand.name} class={`w-auto ${className}`} />
+) : tone === "light" ? (
+  <img src={brand.wordmark} alt={brand.name} class={`w-auto ${className}`} />
+) : (
+  <>
+    <img src={brand.wordmark} alt={brand.name} class={`w-auto dark:hidden ${className}`} />
+    <img src={brand.wordmarkOnDark} alt={brand.name} class={`hidden w-auto dark:block ${className}`} />
+  </>
+)}

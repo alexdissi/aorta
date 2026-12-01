@@ -6,6 +6,7 @@
   --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Geist Mono Variable", ui-monospace, monospace;
   --font-serif: "Instrument Serif", Georgia, serif;
+  --font-claude: "Newsreader Variable", Georgia, serif;
   --color-paper: var(--paper);
   --color-card: var(--card);
   --color-raised: var(--raised);
@@ -123,9 +124,8 @@ html {
 [data-chat][data-ai="claude"] [data-ai-tab="claude"],
 [data-chat][data-ai="chatgpt"] [data-ai-tab="chatgpt"],
 [data-chat][data-ai="gemini"] [data-ai-tab="gemini"] {
-  background: var(--card);
   color: var(--ink);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 8%);
+  border-color: var(--ink);
 }
 
 [data-chat] [data-done] {
@@ -184,4 +184,9 @@ html:not(.js) [data-chat] [data-done] {
   .js [data-chat] [data-step], .js [data-chat] [data-result] { opacity: 1; transform: none; animation: none; }
   .js [data-chat] [data-running] { display: none; }
   .js [data-chat] [data-done] { display: inline-flex; opacity: 1; animation: none; }
+}
+
+.ios {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Geist Variable", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
 }

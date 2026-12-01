@@ -17,13 +17,14 @@ const line = pts.reduce((d, [x, y], i) => {
   return `${d} C${cx},${py} ${cx},${y} ${x},${y}`
 }, "")
 const area = `${line} L${w},${h} L0,${h} Z`
+import { brand } from "../../brand"
 ---
 
-<Base title="Créer un compte · Aorta">
+<Base title={`Créer un compte · ${brand.name}`}>
   <main class="grid min-h-[100svh] gap-3 bg-[#f4f1ec] p-3 text-[#16171a] lg:grid-cols-2 lg:p-6">
     <section class="flex flex-col items-center justify-center rounded-[20px] border border-black/6 bg-white px-6 py-14">
       <div class="w-full max-w-[380px] text-center">
-        <a href="/v2" class="mx-auto grid size-11 place-items-center rounded-[12px] bg-[#0b0b0e]"><img src="/mark.svg" alt="Aorta" width="24" height="24" /></a>
+        <a href="/v2" class="mx-auto grid size-11 place-items-center rounded-[12px] bg-[#0b0b0e]"><img src={brand.mark} alt={brand.name} width="24" height="24" /></a>
         <span class="mono-label mt-7 inline-block rounded-[7px] bg-[#cdeee6] px-2.5 py-1 text-[11px] text-[#0b4d40]">Six mois d'historique dès la connexion</span>
         <h1 class="serif mt-5 text-[60px] leading-[0.95] tracking-[-0.02em]"><em class="font-light">Écoute</em><br />ton corps</h1>
         <p class="mt-4 text-[15px] text-black/60">Crée ton compte, puis connecte Google Health depuis tes réglages.</p>
@@ -41,7 +42,7 @@ const area = `${line} L${w},${h} L0,${h} Z`
           <button class="h-12 w-full rounded-[10px] bg-[#0e0f10] text-[15px] text-white transition-colors hover:bg-black">Recevoir mon code</button>
         </form>
         <p class="mt-6 text-[14px] text-black/60">Déjà un compte ? <a href="/app" class="text-black underline underline-offset-2">Se connecter</a></p>
-        <p class="mt-6 text-[12.5px] text-black/45 leading-relaxed">En créant un compte, tu acceptes les <a href="/terms" class="underline underline-offset-2">conditions d'utilisation</a> et la <a href="/privacy" class="underline underline-offset-2">politique de confidentialité</a>. Aorta n'est pas un dispositif médical.</p>
+        <p class="mt-6 text-[12.5px] text-black/45 leading-relaxed">En créant un compte, tu acceptes les <a href="/terms" class="underline underline-offset-2">conditions d'utilisation</a> et la <a href="/privacy" class="underline underline-offset-2">politique de confidentialité</a>. {brand.name} n'est pas un dispositif médical.</p>
       </div>
     </section>
 
@@ -53,7 +54,7 @@ const area = `${line} L${w},${h} L0,${h} Z`
         <Laurel side="left" />
         <div class="leading-tight">
           <div class="serif text-[16px]">Google Research</div>
-          <div class="mono-label mt-1 text-[10px] text-white/75">Aorta Age · 2026</div>
+          <div class="mono-label mt-1 text-[10px] text-white/75">{brand.name} Age · 2026</div>
         </div>
         <Laurel side="right" />
       </div>
@@ -64,7 +65,7 @@ const area = `${line} L${w},${h} L0,${h} Z`
             <div class="mt-3 text-[30px] leading-none">66 %</div>
             <div class="mt-1.5 flex items-center gap-1.5 text-[13px] text-white/75"><span class="size-1.5 rounded-full bg-[#f5b544]"></span>Rythme modéré</div>
           </div>
-          <span class="grid size-8 place-items-center rounded-[8px] border border-white/25"><img src="/mark.svg" alt="" width="16" height="16" /></span>
+          <span class="grid size-8 place-items-center rounded-[8px] border border-white/25"><img src={brand.mark} alt="" width="16" height="16" /></span>
         </div>
         <svg viewBox={`0 0 ${w} ${h}`} class="mt-4 block h-[150px] w-full" preserveAspectRatio="none" aria-hidden="true">
           <defs>

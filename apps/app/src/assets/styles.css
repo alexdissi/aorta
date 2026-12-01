@@ -221,6 +221,7 @@
 }
 
 @theme {
+    --color-brand-mark: #0b0b0e;
     --container-page: 100rem;
     --text-2xs: 0.6875rem;
     --text-2xs--line-height: 1rem;

@@ -1,4 +1,6 @@
 ---
+import BrandMark from "./BrandMark.astro"
+import { brand } from "../brand"
 import type { Content } from "../content"
 
 interface Props {
@@ -6,111 +8,169 @@ interface Props {
 }
 
 const { c } = Astro.props
-const ais = [
-  { id: "claude", name: "Claude", logo: "/logos/claude.svg" },
-  { id: "chatgpt", name: "ChatGPT", logo: "/logos/openai-dark.svg", dark: "/logos/openai.svg" },
-  { id: "gemini", name: "Gemini", logo: "/logos/gemini.svg" },
-]
+const { claude, chatgpt, gemini } = c.apps
+const json = `{\n${c.result.map(([k, v]) => `  "${k}": "${v}"`).join(",\n")}\n}`
 const r = 15
 const circ = 2 * Math.PI * r
+const frame = "flex min-h-[44.5rem] flex-col overflow-hidden rounded-[22px] border shadow-[0_30px_70px_rgb(27_23_20/12%)] dark:shadow-[0_30px_70px_rgb(0_0_0/45%)]"
+const spinner = `<svg width="14" height="14" viewBox="0 0 24 24" class="animate-spin" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-opacity=".25" stroke-width="3"/><path d="M21 12a9 9 0 0 0-9-9" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>`
+const check = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>`
+const chevron = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`
+const plus = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>`
+const up = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>`
+const mic = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>`
+const wave = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 10v4M10 7v10M14 9v6M18 11v2"/></svg>`
+const copy = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>`
+const like = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10v11H4V10zM7 10l4-7a2 2 0 0 1 3 2l-1 5h6a2 2 0 0 1 2 2.3l-1.4 7A2 2 0 0 1 17.6 21H7"/></svg>`
+const dislike = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="transform:scaleY(-1)"><path d="M7 10v11H4V10zM7 10l4-7a2 2 0 0 1 3 2l-1 5h6a2 2 0 0 1 2 2.3l-1.4 7A2 2 0 0 1 17.6 21H7"/></svg>`
+const retry = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15.5-6.3L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.5 6.3L3 16M3 21v-5h5"/></svg>`
+const share = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>`
+const dots = `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>`
+const sliders = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>`
 ---
 
-<div data-chat data-reveal data-ai="claude" class="overflow-hidden rounded-[26px] border border-line bg-card shadow-[0_30px_70px_rgb(27_23_20/10%)] dark:shadow-[0_30px_70px_rgb(0_0_0/40%)]">
-  <div class="flex items-center gap-3 border-line border-b px-4 py-3 sm:px-5">
-    <div class="flex rounded-full bg-raised p-1" role="tablist">
-      {ais.map((a) => (
-        <button type="button" role="tab" data-ai-tab={a.id} class="ai-tab inline-flex h-8 items-center gap-2 rounded-full px-3 text-[13px] text-ink-2 transition-colors hover:text-ink">
-          {a.dark ? (
-            <><img src={a.logo} alt="" width="15" height="15" class="dark:hidden" /><img src={a.dark} alt="" width="15" height="15" class="hidden dark:block" /></>
-          ) : (
-            <img src={a.logo} alt="" width="15" height="15" />
-          )}
-          <span class="hidden sm:inline">{a.name}</span>
-        </button>
-      ))}
-    </div>
-    <span class="ml-auto inline-flex items-center gap-2 text-[12px] text-ink-3">
-      <span class="size-1.5 rounded-full bg-good"></span>
-      {c.connected}
-    </span>
-  </div>
-
-  <div class="space-y-5 px-4 pt-6 pb-4 sm:px-6">
-    <div data-step style="--d:0ms" class="flex justify-end">
-      <div class="max-w-[80%] rounded-[18px] rounded-br-[6px] bg-raised px-4 py-2.5 text-[15px]">{c.question}</div>
-    </div>
-
-    <div data-step style="--d:450ms" class="overflow-hidden rounded-[14px] border border-line bg-paper">
-      <div class="flex items-center gap-2.5 px-3.5 py-2.5 text-[13px]">
-        <span class="grid size-6 place-items-center rounded-[7px] bg-[#0b0b0e]"><img src="/mark.svg" alt="" width="14" height="14" /></span>
-        <span class="font-medium">Aorta</span>
-        <span class="font-mono text-[12px] text-ink-3">{c.tool}</span>
-        <span class="ml-auto inline-flex items-center gap-1.5 text-[12px] text-ink-3">
-          <span data-running class="inline-flex items-center gap-1.5">
-            <svg width="13" height="13" viewBox="0 0 24 24" class="animate-spin" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-opacity=".25" stroke-width="3" /><path d="M21 12a9 9 0 0 0-9-9" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" /></svg>
-            {c.running}
-          </span>
-          <span data-done class="inline-flex items-center gap-1.5 text-good">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
-            {c.done}
-          </span>
-        </span>
+<div class="relative">
+  <section data-for="claude" class={`${frame} border-[#e8e6dc] bg-[#faf9f5] text-[#141413] dark:border-[#3a3a37] dark:bg-[#262624] dark:text-[#faf9f5]`} aria-label="Claude">
+    <header class="flex h-12 items-center gap-1.5 px-4 text-[13.5px]">
+      <span class="truncate">{claude.title}</span>
+      <span class="text-[#73726c]" set:html={chevron} />
+    </header>
+    <div class="flex-1 space-y-5 px-5 pt-3 pb-5 sm:px-7">
+      <div data-step style="--d:0ms" class="flex justify-end">
+        <p class="max-w-[85%] rounded-[14px] bg-[#f0eee6] px-4 py-2.5 text-[14.5px] dark:bg-[#141413]">{c.question}</p>
       </div>
-      <dl data-result class="grid grid-cols-2 gap-x-4 gap-y-1.5 border-line border-t px-3.5 py-3 font-mono text-[12px]">
-        {c.result.map(([k, v]) => (
-          <div class="flex justify-between gap-3"><dt class="text-ink-3">{k}</dt><dd class="text-ink">{v}</dd></div>
-        ))}
-      </dl>
-    </div>
-
-    <div class="flex gap-3">
-      <div data-step style="--d:1900ms" class="grid size-8 shrink-0 place-items-center rounded-full border border-line bg-card">
-        {ais.map((a) => (
-          <span data-for={a.id}>
-            {a.dark ? (
-              <><img src={a.logo} alt="" width="16" height="16" class="dark:hidden" /><img src={a.dark} alt="" width="16" height="16" class="hidden dark:block" /></>
-            ) : (
-              <img src={a.logo} alt="" width="16" height="16" />
-            )}
+      <div data-step style="--d:450ms" class="overflow-hidden rounded-[10px] border border-[#e8e6dc] bg-white/60 text-[13px] dark:border-[#3a3a37] dark:bg-black/10">
+        <div class="flex items-center gap-2.5 px-3 py-2 text-[#73726c] dark:text-[#a6a39a]">
+          <BrandMark size={18} />
+          <span class="text-[#141413] dark:text-[#faf9f5]">{claude.tool}</span>
+          <span class="ml-auto inline-flex items-center">
+            <span data-running class="inline-flex" set:html={spinner} />
+            <span data-done class="inline-flex" set:html={check} />
           </span>
-        ))}
+          <span set:html={chevron} />
+        </div>
+        <div data-result class="border-[#e8e6dc] border-t px-3 py-2.5 dark:border-[#3a3a37]">
+          <p class="text-[11.5px] text-[#73726c]">{claude.response}</p>
+          <pre class="mt-1.5 overflow-hidden font-mono text-[12px] text-[#3d3d3a] leading-[1.55] dark:text-[#c2c0b6]">{json}</pre>
+        </div>
       </div>
-      <div class="min-w-0 flex-1">
-        <p data-step style="--d:1950ms" class="text-[16px] leading-relaxed"><strong class="font-medium">{c.lead}</strong> {c.answer}</p>
-        <div data-step style="--d:2150ms" class="mt-4 grid grid-cols-3 gap-2">
+      <div class="font-claude text-[16.5px] leading-[1.6]">
+        <p data-step style="--d:1900ms"><strong class="font-semibold">{c.lead}</strong> {c.answer}</p>
+        <ol class="mt-3 list-decimal space-y-1.5 pl-6">
+          {c.plan.map((p, i) => <li data-step style={`--d:${2100 + i * 120}ms`} class="pl-1">{p}</li>)}
+        </ol>
+        <div data-step style="--d:2600ms" class="mt-4 flex items-center gap-3 text-[#73726c]">
+          <img src="/logos/claude.svg" alt="" width="22" height="22" />
+          <span class="ml-auto flex items-center gap-3"><span set:html={copy} /><span set:html={like} /><span set:html={dislike} /><span set:html={retry} /></span>
+        </div>
+      </div>
+    </div>
+    <div class="px-4 pb-3 sm:px-6">
+      <div class="rounded-[18px] border border-[#e8e6dc] bg-white p-3 shadow-[0_4px_20px_rgb(0_0_0/4%)] dark:border-[#3a3a37] dark:bg-[#30302e]">
+        <p class="px-1 text-[14.5px] text-[#9a9890]">{claude.placeholder}</p>
+        <div class="mt-4 flex items-center gap-2 text-[#73726c]">
+          <span class="grid size-8 place-items-center rounded-[8px] border border-[#e8e6dc] dark:border-[#3a3a37]" set:html={plus} />
+          <span class="grid size-8 place-items-center rounded-[8px] border border-[#e8e6dc] dark:border-[#3a3a37]" set:html={sliders} />
+          <span class="ml-auto inline-flex items-center gap-1 text-[13px]">{claude.model} <span set:html={chevron} /></span>
+          <span class="grid size-8 place-items-center rounded-[8px] bg-[#c6613f] text-white" set:html={up} />
+        </div>
+      </div>
+      <p class="mt-2 text-center text-[11px] text-[#9a9890]">{claude.note}</p>
+    </div>
+  </section>
+
+  <section data-for="chatgpt" class={`${frame} border-black/8 bg-white text-[#0d0d0d] dark:border-white/10 dark:bg-[#212121] dark:text-[#ececec]`} aria-label="ChatGPT">
+    <header class="flex h-12 items-center gap-1 px-4 text-[17px]">
+      <span>{chatgpt.title}</span>
+      <span class="text-[#8f8f8f]" set:html={chevron} />
+    </header>
+    <div class="flex-1 space-y-5 px-5 pt-3 pb-5 text-[15px] leading-[1.65] sm:px-7">
+      <div data-step style="--d:0ms" class="flex justify-end">
+        <p class="max-w-[80%] rounded-[22px] bg-[#f4f4f4] px-4 py-2 dark:bg-[#303030]">{c.question}</p>
+      </div>
+      <p data-step style="--d:450ms" class="flex items-center gap-2 text-[14px] text-[#5d5d5d] dark:text-[#afafaf]">
+        <BrandMark size={18} />
+        <span class="font-medium text-[#0d0d0d] dark:text-[#ececec]">{brand.name}</span>
+        <span>{chatgpt.called} <span class="font-mono text-[13px]">{chatgpt.tool}</span></span>
+        <span data-running class="inline-flex" set:html={spinner} />
+        <span class="inline-flex" set:html={chevron} />
+      </p>
+      <div data-result class="overflow-hidden rounded-[18px] border border-black/8 dark:border-white/10">
+        <div class="flex items-center gap-2 px-3.5 pt-3 text-[12.5px] text-[#5d5d5d] dark:text-[#afafaf]"><BrandMark size={16} />{brand.name}</div>
+        <div class="grid grid-cols-3 gap-2 p-3">
           {c.scores.map(([label, value, color]) => (
-            <div class="flex items-center gap-2.5 rounded-[12px] border border-line px-2.5 py-2">
+            <div class="flex items-center gap-2.5 rounded-[12px] bg-[#f9f9f9] px-2.5 py-2 dark:bg-[#2a2a2a]">
               <span class="relative shrink-0">
                 <svg width="36" height="36" viewBox="0 0 36 36" class="-rotate-90" aria-hidden="true">
-                  <circle cx="18" cy="18" r={r} fill="none" stroke="var(--line)" stroke-width="3.5" />
+                  <circle cx="18" cy="18" r={r} fill="none" stroke="currentColor" stroke-opacity=".1" stroke-width="3.5" />
                   <circle cx="18" cy="18" r={r} fill="none" stroke={`var(--${color})`} stroke-width="3.5" stroke-linecap="round" stroke-dasharray={`${(circ * Number(value)) / 100} ${circ}`} />
                 </svg>
                 <span class="num absolute inset-0 grid place-items-center text-[11px]">{value}</span>
               </span>
-              <span class="truncate text-[12.5px] text-ink-2">{label}</span>
+              <span class="truncate text-[12.5px] text-[#5d5d5d] dark:text-[#afafaf]">{label}</span>
             </div>
           ))}
         </div>
-        <ol class="mt-4 space-y-2">
-          {c.plan.map((p, i) => (
-            <li data-step style={`--d:${2350 + i * 120}ms`} class="flex gap-3 text-[14.5px] text-ink-2">
-              <span class="num mt-px grid size-5 shrink-0 place-items-center rounded-full bg-raised text-[11px] text-ink">{i + 1}</span>
-              {p}
-            </li>
-          ))}
-        </ol>
+      </div>
+      <div>
+        <p data-step style="--d:1900ms"><strong class="font-semibold">{c.lead}</strong> {c.answer}</p>
+        <ul class="mt-3 list-disc space-y-1 pl-6">
+          {c.plan.map((p, i) => <li data-step style={`--d:${2100 + i * 120}ms`}>{p}</li>)}
+        </ul>
+        <div data-step style="--d:2600ms" class="mt-3 flex items-center gap-3.5 text-[#5d5d5d] dark:text-[#afafaf]">
+          <span set:html={copy} /><span set:html={like} /><span set:html={dislike} /><span set:html={share} /><span set:html={retry} /><span set:html={dots} />
+        </div>
       </div>
     </div>
-  </div>
-
-  <div class="px-4 pb-4 sm:px-6 sm:pb-5">
-    <div class="flex h-12 items-center gap-3 rounded-full border border-line bg-paper pr-1.5 pl-4 text-[14px] text-ink-3">
-      <span class="truncate">
-        {c.composer} {ais.map((a) => <span data-for={a.id}>{a.name}</span>)}…
-      </span>
-      <span class="ml-auto grid size-9 place-items-center rounded-full bg-ink text-paper">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5" /><path d="m5 12 7-7 7 7" /></svg>
-      </span>
+    <div class="px-4 pb-2 sm:px-6">
+      <div class="flex h-14 items-center gap-2 rounded-[28px] bg-white px-2.5 shadow-[0_0_0_1px_rgb(0_0_0/6%),0_4px_16px_rgb(0_0_0/6%)] dark:bg-[#303030] dark:shadow-none">
+        <span class="grid size-9 place-items-center text-[#5d5d5d] dark:text-[#afafaf]" set:html={plus} />
+        <span class="text-[15px] text-[#8f8f8f]">{chatgpt.placeholder}</span>
+        <span class="ml-auto grid size-9 place-items-center text-[#5d5d5d] dark:text-[#afafaf]" set:html={mic} />
+        <span class="grid size-9 place-items-center rounded-full bg-black text-white dark:bg-white dark:text-black" set:html={wave} />
+      </div>
+      <p class="mt-2 text-center text-[11px] text-[#8f8f8f]">{chatgpt.note}</p>
     </div>
-  </div>
+  </section>
+
+  <section data-for="gemini" class={`${frame} border-[#dde3ea] bg-white text-[#1f1f1f] dark:border-[#3c4043] dark:bg-[#131314] dark:text-[#e3e3e3]`} aria-label="Gemini">
+    <header class="flex h-12 items-center gap-3 px-4">
+      <span class="text-[19px]">{gemini.title}</span>
+      <span class="inline-flex h-7 items-center gap-1 rounded-full bg-[#f0f4f9] px-3 text-[12.5px] text-[#444746] dark:bg-[#282a2c] dark:text-[#c4c7c5]">{gemini.model} <span set:html={chevron} /></span>
+    </header>
+    <div class="flex-1 space-y-5 px-5 pt-3 pb-5 text-[15px] leading-[1.7] sm:px-7">
+      <div data-step style="--d:0ms" class="flex justify-end">
+        <p class="max-w-[80%] rounded-[24px] rounded-tr-[6px] bg-[#e9eef6] px-4 py-2.5 dark:bg-[#333537]">{c.question}</p>
+      </div>
+      <div class="flex gap-3.5">
+        <img data-step style="--d:450ms" src="/logos/gemini.svg" alt="" width="24" height="24" class="mt-0.5 size-6 shrink-0" />
+        <div class="min-w-0 flex-1">
+          <span data-step style="--d:450ms" class="inline-flex h-8 items-center gap-2 rounded-full border border-[#dde3ea] pr-3 pl-1.5 text-[13px] dark:border-[#3c4043]">
+            <BrandMark size={20} />
+            <span>{brand.name}</span>
+            <span class="font-mono text-[12px] text-[#444746] dark:text-[#c4c7c5]">{gemini.tool}</span>
+            <span class="inline-flex items-center text-[#0b57d0] dark:text-[#a8c7fa]"><span data-running class="inline-flex" set:html={spinner} /><span data-done class="inline-flex" set:html={check} /></span>
+          </span>
+          <p data-step style="--d:1900ms" class="mt-4"><strong class="font-semibold">{c.lead}</strong> {c.answer}</p>
+          <ol class="mt-3 list-decimal space-y-1 pl-6">
+            {c.plan.map((p, i) => <li data-step style={`--d:${2100 + i * 120}ms`}>{p}</li>)}
+          </ol>
+          <div data-step style="--d:2600ms" class="mt-3 flex items-center gap-4 text-[#444746] dark:text-[#c4c7c5]">
+            <span set:html={like} /><span set:html={dislike} /><span set:html={retry} /><span set:html={share} /><span set:html={dots} />
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="px-4 pb-2 sm:px-6">
+      <div class="rounded-[28px] bg-[#f0f4f9] px-4 pt-3.5 pb-2.5 dark:bg-[#1e1f20]">
+        <p class="text-[15px] text-[#5f6368] dark:text-[#9aa0a6]">{gemini.placeholder}</p>
+        <div class="mt-3 flex items-center gap-2 text-[#444746] dark:text-[#c4c7c5]">
+          <span class="grid size-8 place-items-center" set:html={plus} />
+          <span class="inline-flex h-8 items-center gap-1.5 rounded-full px-2 text-[13px]"><span set:html={sliders} />{gemini.tools}</span>
+          <span class="ml-auto grid size-8 place-items-center" set:html={mic} />
+        </div>
+      </div>
+      <p class="mt-2 text-center text-[11px] text-[#5f6368] dark:text-[#9aa0a6]">{gemini.note}</p>
+    </div>
+  </section>
 </div>

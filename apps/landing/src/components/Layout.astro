@@ -2,6 +2,7 @@
 import "@fontsource-variable/geist"
 import "@fontsource-variable/geist-mono"
 import "@fontsource/instrument-serif"
+import "@fontsource-variable/newsreader"
 import "../styles.css"
 import { content, type Lang } from "../content"
 
@@ -36,7 +37,7 @@ const canonical = new URL(lang === "fr" ? "/" : "/en/", Astro.site).toString()
     <link rel="manifest" href="/site.webmanifest" />
     <script is:inline>
       try {
-        var t = localStorage.getItem("pulse-theme")
+        var t = localStorage.getItem("pulsio-theme")
         var d = t === "dark" || (t !== "light" && matchMedia("(prefers-color-scheme: dark)").matches)
         document.documentElement.classList.toggle("dark", d)
       } catch (e) {}
@@ -46,7 +47,7 @@ const canonical = new URL(lang === "fr" ? "/" : "/en/", Astro.site).toString()
       autoLang && (
         <script is:inline>
           try {
-            var m = document.cookie.match(/(?:^|; )aorta-lang=(fr|en)/)
+            var m = document.cookie.match(/(?:^|; )pulsio-lang=(fr|en)/)
             var l = m ? m[1] : (navigator.language || "").toLowerCase().slice(0, 2) === "fr" ? "fr" : "en"
             if (l === "en") location.replace("/en/" + location.hash)
           } catch (e) {}
@@ -95,7 +96,7 @@ const canonical = new URL(lang === "fr" ? "/" : "/en/", Astro.site).toString()
           const dark = !document.documentElement.classList.contains("dark")
           document.documentElement.classList.toggle("dark", dark)
           try {
-            localStorage.setItem("pulse-theme", dark ? "dark" : "light")
+            localStorage.setItem("pulsio-theme", dark ? "dark" : "light")
           } catch {}
         }),
       )
@@ -110,7 +111,7 @@ const canonical = new URL(lang === "fr" ? "/" : "/en/", Astro.site).toString()
       document.querySelectorAll<HTMLButtonElement>("[data-lang]").forEach((b) =>
         b.addEventListener("click", () => {
           const l = b.dataset.lang
-          document.cookie = `aorta-lang=${l}; path=/; max-age=31536000; samesite=lax`
+          document.cookie = `pulsio-lang=${l}; path=/; max-age=31536000; samesite=lax`
           location.href = l === "en" ? "/en/" : "/"
         }),
       )

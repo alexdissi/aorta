@@ -1,8 +1,9 @@
 import tailwindcss from "@tailwindcss/vite"
 import { defineConfig } from "astro/config"
+import { brand } from "./src/brand.ts"
 
 export default defineConfig({
-  site: "https://aorta.soller.synology.me",
+  site: brand.url,
   output: "static",
   trailingSlash: "ignore",
   build: { format: "directory", inlineStylesheets: "always" },

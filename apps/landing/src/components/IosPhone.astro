@@ -1,0 +1,117 @@
+---
+import { Image } from "astro:assets"
+import night from "../assets/photos/night.jpg"
+import type { Content } from "../content"
+
+interface Props {
+  c: Content["product"]["phone"]
+  class?: string
+}
+
+const { c, class: className = "" } = Astro.props
+const scores = [
+  { label: c.recovery, value: 66, color: "#f5c46b" },
+  { label: c.sleep, value: 93, color: "#a5a8ff" },
+  { label: c.effort, value: 67, color: "#ffab85" },
+]
+const r = 23
+const circ = 2 * Math.PI * r
+const hypno = [3, 2, 2, 1, 1, 2, 3, 2, 1, 1, 2, 2, 3, 3, 2, 1, 2, 3, 3, 4, 3, 2, 3, 3]
+const hx = (i: number) => (i / hypno.length) * 100
+const hy = (d: number) => 2 + (d - 1) * 5.3
+const step = `M0 ${hy(hypno[0])} ` + hypno.map((d, i) => `H${hx(i).toFixed(2)} V${hy(d)}`).join(" ") + " H100"
+const tabs = [
+  `<path d="M12 3.2 3 10.4V20a1 1 0 0 0 1 1h5.4v-6.2h5.2V21H20a1 1 0 0 0 1-1v-9.6z"/>`,
+  `<path d="M20.4 14.6A8.6 8.6 0 0 1 9.4 3.6a8.6 8.6 0 1 0 11 11z"/>`,
+  `<path d="M3 13h3.5l2.5-6 4 12 2.5-6H21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`,
+]
+---
+
+<div class={`ios relative w-[292px] shrink-0 rounded-[52px] bg-[#1b1b1e] p-[9px] shadow-[0_0_0_1.5px_#45454b,0_40px_90px_rgb(0_0_0/45%)] ${className}`}>
+  <div class="relative h-[614px] overflow-hidden rounded-[44px] bg-[#0b0b0f] text-white">
+    <Image src={night} alt="" widths={[300, 600]} sizes="274px" class="absolute inset-x-0 top-0 h-[380px] w-full object-cover object-[50%_30%] opacity-90" />
+    <div class="absolute inset-x-0 top-0 h-[380px] bg-[linear-gradient(180deg,rgb(11_11_15/25%)_0%,rgb(11_11_15/10%)_35%,rgb(11_11_15/85%)_80%,#0b0b0f_100%)]"></div>
+    <div class="absolute top-[11px] left-1/2 z-20 h-[28px] w-[86px] -translate-x-1/2 rounded-full bg-black"></div>
+
+    <div class="relative z-10">
+      <div class="flex h-[50px] items-center justify-between pr-[22px] pl-[34px] pt-[4px] text-[15px] font-semibold">
+        <span>9:41</span>
+        <span class="flex items-center gap-[5px]">
+          <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor" aria-hidden="true"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13.5" y="0" width="3" height="11" rx="1"/></svg>
+          <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor" aria-hidden="true"><path d="M7.5 2.2c2.1 0 4 .8 5.4 2.2l1.1-1.1A9.2 9.2 0 0 0 7.5.6 9.2 9.2 0 0 0 1 3.3l1.1 1.1a7.6 7.6 0 0 1 5.4-2.2zm0 3.1c1.3 0 2.5.5 3.3 1.3l1.1-1.1a6.2 6.2 0 0 0-8.8 0l1.1 1.1c.9-.8 2-1.3 3.3-1.3zm0 3.1c-.5 0-.9.2-1.2.5l1.2 1.2 1.2-1.2c-.3-.3-.7-.5-1.2-.5z"/></svg>
+          <span class="flex h-[12px] w-[25px] items-center rounded-[4px] border border-white/45 p-[1.5px]"><span class="h-full w-[78%] rounded-[2px] bg-white"></span></span>
+        </span>
+      </div>
+
+      <div class="flex items-center justify-between px-[20px] pt-[4px]">
+        <span class="grid size-[32px] place-items-center rounded-full border border-white/15 bg-white/10 text-[13px] font-medium backdrop-blur-md">A</span>
+        <span class="text-[13px] font-medium text-white/80">{c.date}</span>
+        <span class="grid size-[32px] place-items-center rounded-full border border-white/15 bg-white/10 backdrop-blur-md">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>
+        </span>
+      </div>
+
+      <div class="mt-[18px] flex justify-center gap-[22px]">
+        {scores.map((s) => (
+          <div class="flex flex-col items-center gap-[6px]">
+            <span class="relative grid size-[56px] place-items-center rounded-full bg-black/25 backdrop-blur-md">
+              <svg width="56" height="56" viewBox="0 0 56 56" class="absolute inset-0 -rotate-90" aria-hidden="true">
+                <circle cx="28" cy="28" r={r} fill="none" stroke="rgb(255 255 255 / 14%)" stroke-width="2.5" />
+                <circle cx="28" cy="28" r={r} fill="none" stroke={s.color} stroke-width="2.5" stroke-linecap="round" stroke-dasharray={`${(circ * s.value) / 100} ${circ}`} />
+              </svg>
+              <span class="text-[18px] font-light tabular-nums">{s.value}</span>
+            </span>
+            <span class="text-[11px] text-white/75">{s.label}</span>
+          </div>
+        ))}
+      </div>
+
+      <div class="mt-[30px] px-[22px]">
+        <h3 class="font-claude text-[30px] font-light leading-[1.05] tracking-[-0.01em]">{c.verdict}</h3>
+        <p class="mt-[8px] text-[13.5px] leading-[1.45] text-white/70">{c.advice}</p>
+      </div>
+
+      <div class="mx-[14px] mt-[22px] rounded-[26px] border border-white/8 bg-white/[0.06] p-[16px] backdrop-blur-xl">
+        <div class="flex items-center gap-[8px]">
+          <span class="grid size-[26px] place-items-center rounded-full bg-white/8 text-[#a5a8ff]">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.4 14.6A8.6 8.6 0 0 1 9.4 3.6a8.6 8.6 0 1 0 11 11z"/></svg>
+          </span>
+          <span class="leading-tight">
+            <span class="block text-[13px]">{c.sleep}</span>
+            <span class="block text-[10.5px] font-semibold tracking-[0.06em] text-[#a5a8ff] uppercase">{c.sleepQuality}</span>
+          </span>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="ml-auto text-white/40" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+        </div>
+        <p class="mt-[14px] text-[34px] font-extralight leading-none tabular-nums">{c.sleepValue}</p>
+        <svg viewBox="0 0 100 20" preserveAspectRatio="none" class="mt-[14px] h-[24px] w-full overflow-visible" aria-hidden="true">
+          <path d={step} fill="none" stroke="#a5a8ff" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke" />
+          {hypno.map((d, i) => d === 4 && <rect x={hx(i)} y={hy(4) - 1.2} width={100 / hypno.length} height="2.4" fill="#ffab85" />)}
+        </svg>
+        <div class="mt-[6px] flex justify-between text-[10.5px] tabular-nums text-white/50">
+          <span>{c.bedtime}</span>
+          <span>{c.wake}</span>
+        </div>
+        <div class="mt-[12px] flex items-center gap-[14px] border-white/8 border-t pt-[10px] text-[12px] text-white/75">
+          <span class="flex items-center gap-[5px] whitespace-nowrap"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 20.6s-8-4.7-8-10.6A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 3c0 5.9-8 10.6-8 10.6z"/></svg>{c.restingHr}</span>
+          <span class="ml-auto whitespace-nowrap">{c.bed} {c.bedValue}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-[90px] bg-[linear-gradient(180deg,transparent,#0b0b0f_65%)]"></div>
+    <div class="absolute inset-x-[16px] bottom-[20px] z-20 flex items-center gap-[6px]">
+      <nav class="flex h-[46px] flex-1 items-center rounded-full border border-white/10 bg-[#26262b]/75 px-[4px] backdrop-blur-xl">
+        {c.tabs.map((t, i) => (
+          <span class={`flex h-[38px] flex-1 flex-col items-center justify-center gap-[2px] rounded-full ${i === 0 ? "bg-white/10 text-white" : "text-white/55"}`}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" set:html={tabs[i]} />
+            <span class="whitespace-nowrap text-[8.5px] font-medium leading-none">{t}</span>
+          </span>
+        ))}
+      </nav>
+      <span class="grid size-[46px] shrink-0 place-items-center rounded-full border border-white/10 bg-[#26262b]/75 backdrop-blur-xl">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5c.5 4.8 2.7 7 7.5 7.5-4.8.5-7 2.7-7.5 7.5-.5-4.8-2.7-7-7.5-7.5 4.8-.5 7-2.7 7.5-7.5zM19 15c.2 2 1.1 2.8 3 3-1.9.2-2.8 1.1-3 3-.2-1.9-1.1-2.8-3-3 1.9-.2 2.8-1 3-3z"/></svg>
+      </span>
+    </div>
+    <span class="absolute bottom-[8px] left-1/2 z-20 h-[5px] w-[118px] -translate-x-1/2 rounded-full bg-white"></span>
+  </div>
+</div>
