@@ -164,3 +164,25 @@ export function bestEffort(t: number[], d: number[], meters: number): number | n
 	}
 	return Number.isFinite(best) ? best : null;
 }
+
+export function splitsFromSamples(samples: {
+	t: number[];
+	d: number[];
+}): { distance_m: number; active_seconds: number }[] {
+	const out: { distance_m: number; active_seconds: number }[] = [];
+	let fromD = 0;
+	let fromT = 0;
+	let next = 1000;
+	samples.d.forEach((d, i) => {
+		if (d >= next) {
+			out.push({ distance_m: d - fromD, active_seconds: samples.t[i] - fromT });
+			fromD = d;
+			fromT = samples.t[i];
+			next += 1000;
+		}
+	});
+	const lastD = samples.d.at(-1) ?? 0;
+	const lastT = samples.t.at(-1) ?? 0;
+	if (lastD - fromD >= 50) out.push({ distance_m: lastD - fromD, active_seconds: lastT - fromT });
+	return out;
+}

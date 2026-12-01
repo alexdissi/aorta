@@ -140,6 +140,19 @@ export function AnalysisPanel({
 				? `${Math.round(Math.min(...alts))} – ${Math.round(Math.max(...alts))} m`
 				: "—",
 		},
+		{
+			key: "cad",
+			label: m.cadence(),
+			values: smooth(samples.cad ?? [], 3),
+			format: (v) => `${Math.round(v)} ${m.per_minute_steps()}`,
+			color: "#8f9bff",
+			summary:
+				mean(samples.cad ?? []) != null
+					? m.avg_value({
+							value: `${Math.round(mean(samples.cad ?? []) ?? 0)} ${m.per_minute_steps()}`,
+						})
+					: "—",
+		},
 	];
 	const tracks = all.filter((t) => t.values.some((v) => v != null));
 

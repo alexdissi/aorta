@@ -76,6 +76,7 @@ const (
 
 type Workout struct {
 	ID            uuid.UUID
+	ConnectionID  uuid.UUID
 	ExternalID    string
 	Day           time.Time
 	Start         time.Time
@@ -93,6 +94,34 @@ type Workout struct {
 	Splits        []Split
 	Zones         *Zones
 	RouteStatus   *RouteStatus
+	Extras        Extras
+	Members       []uuid.UUID
+}
+
+type BestEffort struct {
+	Name      string  `json:"name"`
+	DistanceM float64 `json:"distance_m"`
+	Seconds   int     `json:"seconds"`
+	PRRank    *int    `json:"pr_rank"`
+}
+
+type Gear struct {
+	Name       string  `json:"name"`
+	DistanceKm float64 `json:"distance_km"`
+}
+
+type Extras struct {
+	BestEfforts       []BestEffort
+	Gear              *Gear
+	AvgCadence        *float64
+	RelativeEffort    *int
+	PerceivedExertion *int
+	Description       *string
+}
+
+func (e Extras) Empty() bool {
+	return len(e.BestEfforts) == 0 && e.Gear == nil && e.AvgCadence == nil && e.RelativeEffort == nil &&
+		e.PerceivedExertion == nil && e.Description == nil
 }
 
 type Samples struct {
@@ -102,11 +131,14 @@ type Samples struct {
 	AltitudeM []*float64 `json:"alt"`
 	Latitude  []*float64 `json:"lat"`
 	Longitude []*float64 `json:"lng"`
+	Cadence   []*float64 `json:"cad,omitempty"`
 }
 
 type Route struct {
 	Polyline string
 	Samples  Samples
+	Splits   []Split
+	Extras   Extras
 }
 
 type PendingRoute struct {

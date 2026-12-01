@@ -14,6 +14,17 @@ export const workoutDetailSchema = z.extend(workoutSchema, {
 		z.object({ light: z.number(), moderate: z.number(), vigorous: z.number(), peak: z.number() }),
 	),
 	route_status: z.nullable(z.enum(["ready", "unavailable"])),
+	best_efforts: z.optional(
+		z.array(
+			z.object({ name: z.string(), distance_m: z.number(), seconds: z.number(), pr_rank: n }),
+		),
+	),
+	gear: z.optional(z.nullable(z.object({ name: z.string(), distance_km: z.number() }))),
+	avg_cadence: z.optional(n),
+	relative_effort: z.optional(n),
+	perceived_exertion: z.optional(n),
+	description: z.optional(z.nullable(z.string())),
+	sources: z.optional(z.number()),
 	route: z.nullable(
 		z.object({
 			polyline: z.string(),
@@ -24,6 +35,7 @@ export const workoutDetailSchema = z.extend(workoutSchema, {
 				alt: z.array(n),
 				lat: z.optional(z.array(n)),
 				lng: z.optional(z.array(n)),
+				cad: z.optional(z.array(n)),
 			}),
 		}),
 	),

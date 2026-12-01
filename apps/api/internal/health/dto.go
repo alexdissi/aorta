@@ -98,12 +98,25 @@ type WorkoutDetailOutput struct {
 	Zones       *Zones        `json:"zones"`
 	RouteStatus *RouteStatus  `json:"route_status"`
 	Route       *RouteOutput  `json:"route"`
+	BestEfforts []BestEffort  `json:"best_efforts"`
+	Gear        *Gear         `json:"gear"`
+	AvgCadence  *float64      `json:"avg_cadence"`
+	Relative    *int          `json:"relative_effort"`
+	Exertion    *int          `json:"perceived_exertion"`
+	Description *string       `json:"description"`
+	Sources     int           `json:"sources"`
 }
 
 func toWorkoutDetail(w Workout, route *Route) WorkoutDetailOutput {
 	out := WorkoutDetailOutput{
 		WorkoutOutput: toWorkout(w), HasGPS: w.HasGPS, ElevationM: w.ElevationM, Zones: w.Zones,
 		RouteStatus: w.RouteStatus, Splits: make([]SplitOutput, 0, len(w.Splits)),
+		BestEfforts: w.Extras.BestEfforts, Gear: w.Extras.Gear, AvgCadence: w.Extras.AvgCadence,
+		Relative: w.Extras.RelativeEffort, Exertion: w.Extras.PerceivedExertion, Description: w.Extras.Description,
+		Sources: max(len(w.Members), 1),
+	}
+	if out.BestEfforts == nil {
+		out.BestEfforts = []BestEffort{}
 	}
 	for _, sp := range w.Splits {
 		out.Splits = append(out.Splits, SplitOutput(sp))

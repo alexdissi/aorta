@@ -517,5 +517,11 @@
   "ai_connect": "Connecter",
   "ai_finish_in": "Termine dans {name}",
   "ai_try_in": "Essaie dans {name}",
-  "ai_privacy_line": "Lecture seule. Tes tracés GPS, ton email et tes sources ne sont jamais partagés. Déconnecte une app à tout moment : son accès s'arrête aussitôt."
+  "ai_privacy_line": "Lecture seule. Tes tracés GPS, ton email et tes sources ne sont jamais partagés. Déconnecte une app à tout moment : son accès s'arrête aussitôt.",
+  "record": "Record",
+  "rank_nth": "{rank}ᵉ",
+  "relative_effort": "Effort relatif",
+  "perceived_exertion": "Ressenti",
+  "shoes": "Chaussures",
+  "merged_sources": "{count} sources fusionnées"
 }

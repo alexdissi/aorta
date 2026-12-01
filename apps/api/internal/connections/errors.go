@@ -14,6 +14,7 @@ var (
 	errNoConnection = errors.New("no connection")
 	ErrScopeMissing = errors.New("permission not granted")
 	ErrNoRoute      = errors.New("no route recorded")
+	ErrRateLimited  = errors.New("provider rate limit reached")
 )
 
 type ConnectError string

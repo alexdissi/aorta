@@ -4,6 +4,7 @@ import (
 	"aorta/internal/auth"
 	"aorta/internal/connections"
 	"aorta/internal/connections/googlehealth"
+	"aorta/internal/connections/strava"
 	"aorta/internal/health"
 	"aorta/internal/insights"
 	"aorta/internal/mcp"
@@ -77,6 +78,13 @@ func New(cfg Config, db *database.DB, log *slog.Logger, o *Overrides) (*App, err
 			ClientID:     cfg.GoogleClientID,
 			ClientSecret: cfg.GoogleSecret,
 			RedirectURL:  cfg.AppURL + "/api/connections/google_health/callback",
+		}))
+	}
+	if cfg.StravaEnabled() {
+		sources = append(sources, strava.New(strava.Config{
+			ClientID:     cfg.StravaClientID,
+			ClientSecret: cfg.StravaSecret,
+			RedirectURL:  cfg.AppURL + "/api/connections/strava/callback",
 		}))
 	}
 

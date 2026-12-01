@@ -517,5 +517,11 @@
   "ai_connect": "Connect",
   "ai_finish_in": "Finish in {name}",
   "ai_try_in": "Try it in {name}",
-  "ai_privacy_line": "Read only. Your GPS routes, email and sources are never shared. Disconnect an app anytime: its access stops at once."
+  "ai_privacy_line": "Read only. Your GPS routes, email and sources are never shared. Disconnect an app anytime: its access stops at once.",
+  "record": "Record",
+  "rank_nth": "#{rank}",
+  "relative_effort": "Relative effort",
+  "perceived_exertion": "Perceived exertion",
+  "shoes": "Shoes",
+  "merged_sources": "{count} sources merged"
 }

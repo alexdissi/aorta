@@ -3,6 +3,7 @@ package health
 import (
 	"aorta/internal/platform/database"
 	"context"
+	"slices"
 	"time"
 	"uuid"
 )
@@ -66,12 +67,68 @@ func (s *Service) Sleep(ctx context.Context, userID uuid.UUID, r Range) ([]Sleep
 	return s.store.Sleep(ctx, userID, r.From, r.To)
 }
 
+const minWorkout = time.Minute
+
 func (s *Service) Workouts(ctx context.Context, userID uuid.UUID, r Range) ([]Workout, error) {
-	return s.store.Workouts(ctx, userID, r.From, r.To)
+	list, err := s.store.Workouts(ctx, userID, r.From.AddDate(0, 0, -1), r.To.AddDate(0, 0, 1))
+	if err != nil {
+		return nil, err
+	}
+	out := make([]Workout, 0, len(list))
+	for _, w := range MergeDuplicates(list) {
+		if w.End.Sub(w.Start) >= minWorkout && !w.Day.Before(r.From) && !w.Day.After(r.To) {
+			out = append(out, w)
+		}
+	}
+	return out, nil
 }
 
 func (s *Service) Workout(ctx context.Context, userID, id uuid.UUID) (Workout, *Route, error) {
-	return s.store.Workout(ctx, userID, id)
+	w, route, err := s.store.Workout(ctx, userID, id)
+	if err != nil {
+		return Workout{}, nil, err
+	}
+	nearby, err := s.store.Workouts(ctx, userID, w.Day.AddDate(0, 0, -1), w.Day.AddDate(0, 0, 1))
+	if err != nil {
+		return Workout{}, nil, err
+	}
+	for _, merged := range MergeDuplicates(nearby) {
+		if !slices.Contains(merged.Members, id) {
+			continue
+		}
+		var routes []*Route
+		for _, member := range merged.Members {
+			if member == id {
+				routes = append(routes, route)
+				continue
+			}
+			_, r, err := s.store.Workout(ctx, userID, member)
+			if err != nil {
+				return Workout{}, nil, err
+			}
+			routes = append(routes, r)
+		}
+		merged.ID = w.ID
+		return merged, richestRoute(routes), nil
+	}
+	return w, route, nil
+}
+
+func richestRoute(routes []*Route) *Route {
+	var best *Route
+	score := func(r *Route) int {
+		n := len(r.Samples.Seconds)
+		if len(r.Samples.Cadence) > 0 {
+			n += 1 << 20
+		}
+		return n
+	}
+	for _, r := range routes {
+		if r != nil && (best == nil || score(r) > score(best)) {
+			best = r
+		}
+	}
+	return best
 }
 
 func (s *Service) PendingRoutes(ctx context.Context, connectionID uuid.UUID, limit int) ([]PendingRoute, error) {

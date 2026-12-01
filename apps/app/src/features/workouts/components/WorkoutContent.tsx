@@ -22,6 +22,7 @@ import {
 	lapsOf,
 	paceLabel,
 	plausibleLaps,
+	splitsFromSamples,
 } from "../utils/route";
 import { SPORT_DISTANCE, SPORT_ICON, sportOf } from "../utils/sport";
 import { AnalysisPanel } from "./AnalysisPanel";
@@ -173,7 +174,9 @@ export function WorkoutContent() {
 			label: d.label,
 			value: "unit" in d && d.unit ? `${d.value} ${d.unit}` : d.value,
 		}));
-	const laps = plausibleLaps(lapsOf(w.splits, samples));
+	const laps = plausibleLaps(
+		lapsOf(w.splits.length > 0 || !samples ? w.splits : splitsFromSamples(samples), samples),
+	);
 	const map = w.route ? (
 		<div className="overflow-hidden rounded-2xl border bg-card p-1 shadow-xs/5">
 			<RouteMap polyline={w.route.polyline} samples={samples} cursor={cursor} />
@@ -186,7 +189,19 @@ export function WorkoutContent() {
 		<PageLayout
 			title={w.display_name ?? m.workout()}
 			icon={<Icon className="size-6 text-effort" />}
-			description={`${fullDay(w.date)} · ${clock.format(new Date(w.start))} – ${clock.format(new Date(w.end))}`}
+			description={
+				<>
+					{fullDay(w.date)} · {clock.format(new Date(w.start))} – {clock.format(new Date(w.end))}
+					{(w.sources ?? 1) > 1 && (
+						<span className="ml-2 text-muted-foreground/70">
+							· {m.merged_sources({ count: w.sources ?? 2 })}
+						</span>
+					)}
+					{w.description && (
+						<span className="mt-2 block max-w-2xl text-foreground/80">{w.description}</span>
+					)}
+				</>
+			}
 			back={
 				<BackLink to="/workouts" search={{ period: undefined, sport: undefined }}>
 					{m.nav_workouts()}
@@ -213,7 +228,9 @@ export function WorkoutContent() {
 						{laps.length > 0 && <LapsPanel laps={laps} samples={samples} />}
 						<div className="flex flex-col gap-4 [&>*:last-child]:flex-1">
 							{w.zones && <ZonesPanel zones={w.zones} samples={samples} seconds={seconds} />}
-							{samples && <EffortsPanel samples={samples} />}
+							{(samples || (w.best_efforts?.length ?? 0) > 0) && (
+								<EffortsPanel samples={samples} efforts={w.best_efforts ?? []} />
+							)}
 						</div>
 					</div>
 				)}

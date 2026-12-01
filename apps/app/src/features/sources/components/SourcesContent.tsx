@@ -20,7 +20,6 @@ const COMING: { key: SourceKey; name: string }[] = [
 	{ key: "oura", name: "Oura" },
 	{ key: "polar", name: "Polar" },
 	{ key: "whoop", name: "Whoop" },
-	{ key: "strava", name: "Strava" },
 ];
 
 const CONNECT_ERRORS: Record<string, () => string> = {
@@ -104,7 +103,7 @@ export function SourcesContent() {
 					</ul>
 				</Panel>
 				<Panel title={m.sources_coming()}>
-					<ul className="grid gap-px overflow-hidden rounded-xl bg-border sm:grid-cols-2 lg:grid-cols-3">
+					<ul className="grid gap-px overflow-hidden rounded-xl bg-border sm:grid-cols-2 lg:grid-cols-3 [&>li:last-child:nth-child(odd)]:sm:col-span-2 lg:[&>li:last-child:nth-child(odd)]:col-span-1 lg:[&>li:last-child:nth-child(3n+2)]:col-span-2">
 						{COMING.map((source) => (
 							<li key={source.key} className="flex items-center gap-3 bg-card px-4 py-3.5 text-sm">
 								<SourceLogo source={source.key} />

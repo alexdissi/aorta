@@ -93,6 +93,8 @@ linters:
           deny:
             - pkg: aorta/internal/connections/googlehealth
               desc: the syncer works with any provider through Puller
+            - pkg: aorta/internal/connections/strava
+              desc: the syncer works with any provider through Puller
             - pkg: aorta/internal/auth
               desc: syncing is independent from sign-in
             - pkg: aorta/internal/app
@@ -126,5 +128,8 @@ linters:
         text: G124
         linters: [gosec]
       - path: internal/auth/
+        text: G101
+        linters: [gosec]
+      - path: internal/connections/strava/provider.go
         text: G101
         linters: [gosec]

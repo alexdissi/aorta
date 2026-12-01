@@ -164,16 +164,31 @@ func (r *Store) Sleep(ctx context.Context, userID uuid.UUID, from, to time.Time)
 	return out, nil
 }
 
-const workoutColumns = `id, external_id, day, start_at, end_at, activity_type, display_name, active_seconds, distance_m,
-  kcal, steps, avg_hr, max_hr, has_gps, elevation_gain_m, splits, zones, route_status`
+const workoutColumns = `id, connection_id, external_id, day, start_at, end_at, activity_type, display_name, active_seconds, distance_m,
+  kcal, steps, avg_hr, max_hr, has_gps, elevation_gain_m, splits, zones, route_status, best_efforts, gear, avg_cadence,
+  relative_effort, perceived_exertion, description`
 
 func scanWorkout(row pgx.CollectableRow) (Workout, error) {
 	var w Workout
-	var splits, zones []byte
-	err := row.Scan(&w.ID, &w.ExternalID, &w.Day, &w.Start, &w.End, &w.ActivityType, &w.DisplayName, &w.ActiveSeconds,
-		&w.DistanceM, &w.Kcal, &w.Steps, &w.AvgHR, &w.MaxHR, &w.HasGPS, &w.ElevationM, &splits, &zones, &w.RouteStatus)
+	var splits, zones, efforts, gear []byte
+	var relative, exertion *int16
+	err := row.Scan(&w.ID, &w.ConnectionID, &w.ExternalID, &w.Day, &w.Start, &w.End, &w.ActivityType, &w.DisplayName, &w.ActiveSeconds,
+		&w.DistanceM, &w.Kcal, &w.Steps, &w.AvgHR, &w.MaxHR, &w.HasGPS, &w.ElevationM, &splits, &zones, &w.RouteStatus,
+		&efforts, &gear, &w.Extras.AvgCadence, &relative, &exertion, &w.Extras.Description)
 	if err != nil {
 		return w, err
+	}
+	w.Extras.RelativeEffort, w.Extras.PerceivedExertion = widen(relative), widen(exertion)
+	if len(efforts) > 0 {
+		if err := json.Unmarshal(efforts, &w.Extras.BestEfforts); err != nil {
+			return w, fmt.Errorf("decode best efforts: %w", err)
+		}
+	}
+	if len(gear) > 0 {
+		w.Extras.Gear = &Gear{}
+		if err := json.Unmarshal(gear, w.Extras.Gear); err != nil {
+			return w, fmt.Errorf("decode gear: %w", err)
+		}
 	}
 	if err := json.Unmarshal(splits, &w.Splits); err != nil {
 		return w, fmt.Errorf("decode splits: %w", err)
@@ -185,6 +200,29 @@ func scanWorkout(row pgx.CollectableRow) (Workout, error) {
 		}
 	}
 	return w, nil
+}
+
+func widen(v *int16) *int {
+	if v == nil {
+		return nil
+	}
+	n := int(*v)
+	return &n
+}
+
+func narrow(v *int) *int16 {
+	if v == nil {
+		return nil
+	}
+	n := int16(min(max(*v, -32768), 32767))
+	return &n
+}
+
+func jsonOrNull(v any, empty bool) ([]byte, error) {
+	if empty {
+		return nil, nil
+	}
+	return json.Marshal(v)
 }
 
 func nonNilSplits(s []Split) []Split {
@@ -271,7 +309,26 @@ func (r *Store) SaveRoute(ctx context.Context, connectionID uuid.UUID, p Pending
 	q.Queue(`INSERT INTO workout_routes (connection_id, external_id, user_id, polyline, samples) VALUES ($1, $2, $3, $4, $5)
 		ON CONFLICT (connection_id, external_id) DO UPDATE SET polyline = EXCLUDED.polyline, samples = EXCLUDED.samples,
 		  fetched_at = now()`, connectionID, p.ExternalID, p.UserID, route.Polyline, samples)
-	q.Queue(`UPDATE workouts SET route_status = 'ready' WHERE connection_id = $1 AND external_id = $2`, connectionID, p.ExternalID)
+	efforts, err := jsonOrNull(route.Extras.BestEfforts, len(route.Extras.BestEfforts) == 0)
+	if err != nil {
+		return fmt.Errorf("encode best efforts: %w", err)
+	}
+	gear, err := jsonOrNull(route.Extras.Gear, route.Extras.Gear == nil)
+	if err != nil {
+		return fmt.Errorf("encode gear: %w", err)
+	}
+	splits, err := json.Marshal(nonNilSplits(route.Splits))
+	if err != nil {
+		return fmt.Errorf("encode splits: %w", err)
+	}
+	q.Queue(`UPDATE workouts SET route_status = 'ready',
+		  splits = CASE WHEN jsonb_array_length(splits) = 0 THEN $3::jsonb ELSE splits END,
+		  best_efforts = COALESCE($4::jsonb, best_efforts), gear = COALESCE($5::jsonb, gear),
+		  avg_cadence = COALESCE($6, avg_cadence), relative_effort = COALESCE($7, relative_effort),
+		  perceived_exertion = COALESCE($8, perceived_exertion), description = COALESCE($9, description)
+		WHERE connection_id = $1 AND external_id = $2`,
+		connectionID, p.ExternalID, splits, efforts, gear, route.Extras.AvgCadence, narrow(route.Extras.RelativeEffort),
+		narrow(route.Extras.PerceivedExertion), route.Extras.Description)
 	err = r.db.Q(ctx).SendBatch(ctx, &q).Close()
 	if err != nil {
 		return fmt.Errorf("save route: %w", err)

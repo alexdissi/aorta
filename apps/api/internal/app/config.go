@@ -13,12 +13,16 @@ type Config struct {
 	Secret         []byte
 	GoogleClientID string
 	GoogleSecret   string
+	StravaClientID string
+	StravaSecret   string
 	ResendAPIKey   string
 }
 
 func (c Config) Production() bool { return strings.HasPrefix(c.AppURL, "https://") }
 
 func (c Config) GoogleEnabled() bool { return c.GoogleClientID != "" && c.GoogleSecret != "" }
+
+func (c Config) StravaEnabled() bool { return c.StravaClientID != "" && c.StravaSecret != "" }
 
 func (c Config) host() string {
 	u, _ := url.Parse(c.AppURL)
@@ -39,6 +43,8 @@ func LoadConfig(getenv func(string) string) (Config, error) {
 		Secret:         []byte(getenv("SECRET_KEY")),
 		GoogleClientID: getenv("GOOGLE_CLIENT_ID"),
 		GoogleSecret:   getenv("GOOGLE_CLIENT_SECRET"),
+		StravaClientID: getenv("STRAVA_CLIENT_ID"),
+		StravaSecret:   getenv("STRAVA_CLIENT_SECRET"),
 		ResendAPIKey:   getenv("RESEND_API_KEY"),
 	}
 	var errs []error
