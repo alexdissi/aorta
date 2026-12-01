@@ -1,9 +1,0 @@
-apps/api-legacy/target
-apps/*/node_modules
-apps/*/dist
-apps/landing/.astro
-data
-.env
-.deploy.env
-.git
-**/.DS_Store
